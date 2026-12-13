@@ -12,9 +12,9 @@ def fig(body, cap):
 acts = ["walking", "upstairs", "downstairs", "sitting", "standing", "lying"]
 grid = "".join(f'<div>{img(f"{S}/02_live_{a}.png")}<div class="lab">{a.capitalize()}</div></div>' for a in acts)
 gh = ""
-if os.path.exists(f"{G}/repo.png"):
+if True:
     gh = '<h2>8. Published online</h2><p>The full project (code, notebooks, results, figures, paper, video and this file) is in a public GitHub repository, and the app is served by GitHub Pages straight from the <code>docs/</code> folder, so anyone can open it on a phone with no install.</p>' + \
-         fig(img(f"{G}/repo.png"), "The public repository github.com/aiiitsh/syde522-har.") + \
+         (fig(img(f"{G}/repo.png"), "The public repository github.com/aiiitsh/syde522-har.") if os.path.exists(f"{G}/repo.png") else "") + \
          (fig(img(f"{G}/site.png", "70%"), "The live site at aiiitsh.github.io/syde522-har, loaded from the internet.") if os.path.exists(f"{G}/site.png") else "")
 html = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>
 @page {{ size: Letter; margin: 18mm 16mm; }}
@@ -45,16 +45,16 @@ table {{ border-collapse: collapse; width:100%; font-size: 9.3pt }} th, td {{ bo
 <p>To show the live tab working without a person walking around, we replayed the real sensor recordings of test person 9 (someone the model never saw in training) into the page as if they came from the phone's sensors. The page recognized each activity. The bars show the model's confidence for each class, and the coloured strip at the bottom is a timeline of the last minute.</p>
 {fig(f'<div class="grid">{grid}</div>', "The Live tab while replaying each activity of an unseen test person. Sitting and standing are the hardest pair (67% and 62% confidence), which matches the confusion matrix in the paper; lying is recognized with 100% confidence.")}
 
-<h2>3. Sensor check and recording your own data</h2>
+<h2>3. Sensor check and recording new data</h2>
 <p>Two expandable panels help when something looks wrong. <b>Sensor check</b> shows the raw numbers coming from the phone, already converted to the dataset's units and axes (acceleration in g, rotation in rad/s), and the measured sampling rate. <b>Record labelled data</b> lets a user record a few windows of a chosen activity and download them as a CSV file, which can be used to test the model on new people.</p>
-{fig(img(f"{S}/03_live_sensor_check.png", "45%"), "The full Live tab with the Sensor check and Record labelled data panels open.")}
+{fig(img(f"{S}/03_live_sensor_check.png", "30%"), "The full Live tab with the Sensor check and Record labelled data panels open.")}
 
 <h2 class="pb">4. Try a sample (no phone needed)</h2>
 <p>On a laptop there are no motion sensors, so the <b>Try a sample</b> tab replays real windows from the test set. Each button loads a window, draws its signals and shows the prediction next to the true label.</p>
-{fig(img(f"{S}/05_sample_walking.png"), "Try a sample: a walking window from the test set, its signals, and the model's answer.")}
+{fig(img(f"{S}/05_sample_walking.png", "78%"), "Try a sample: a walking window from the test set, its signals, and the model's answer.")}
 {fig(f'<div class="two">{img(f"{S}/05_sample_sitting.png")}{img(f"{S}/05_sample_lying.png")}</div>', "The same tab for a sitting window (left) and a lying window (right).")}
 
-<h2 class="pb">5. Upload your own sensor file</h2>
+<h2 class="pb">5. Upload a sensor file</h2>
 <p>Users can also upload a CSV file with six columns (<code>ax, ay, az</code> in g and <code>gx, gy, gz</code> in rad/s). The page splits it into windows and labels each one, so recordings from other apps can be checked too.</p>
 {fig(img(f"{S}/06_upload.png"), "Uploading a CSV that contains walking followed by standing: the page labels each window and draws the timeline.")}
 
@@ -74,7 +74,7 @@ table {{ border-collapse: collapse; width:100%; font-size: 9.3pt }} th, td {{ bo
 </table>
 <p><b>Limits.</b> The training data comes from 30 young adults with the phone on the waist, so other placements or people with different walking patterns may get lower accuracy. Sitting and standing are often confused because the phone barely moves in either. iPhones ask for permission before sharing motion data, which the Start button handles.</p>
 {gh}
-<p style="margin-top:24px;color:#64748b;font-size:9pt">Ahmed Hesham Desoky · ahdesoky@uwaterloo.ca · SYDE 522 Final Project bonus. AI assistance (Claude, Anthropic) was used for coding and drafting, as stated in the paper.</p>
+<p style="margin-top:24px;color:#64748b;font-size:9pt">Ahmed Hesham Desoky · ahdesoky@uwaterloo.ca · SYDE 522 Final Project bonus. AI assistance (Claude, Anthropic) was used for coding and writing, as stated in the paper.</p>
 </body></html>"""
 open("/tmp/har/bonus/bonus.html", "w").write(html)
 async def main():
