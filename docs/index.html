@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ActivityLens: live activity recognition from your phone's sensors</title>
+<meta name="description" content="A small neural network that recognises walking, stairs, sitting, standing and lying from your phone's motion sensors, running entirely in the browser.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>ActivityLens</h1>
+  <p class="tag">What are you doing right now? Your phone's motion sensors can tell.</p>
+  <nav>
+    <button class="tab active" data-tab="live">Live</button>
+    <button class="tab" data-tab="samples">Try a sample</button>
+    <button class="tab" data-tab="results">Results &amp; About</button>
+  </nav>
+</header>
+
+<main>
+<section id="live" class="panel active">
+  <div id="noSensor" class="note hidden">This device has no motion sensors. Open this page on a phone, or use <b>Try a sample</b>.</div>
+  <p class="hint">Tap <b>Start</b>, then put the phone in your front trouser pocket or on your belt, screen facing out, top of the phone pointing up. The model looks at the last 2.56 seconds and updates every 1.28 seconds.</p>
+  <button id="startBtn" class="primary">Start</button>
+  <div id="liveOut" class="hidden">
+    <div id="bigLabel" class="big">Collecting data&hellip;</div>
+    <div id="bars" class="bars"></div>
+    <h3>Last minute</h3>
+    <canvas id="timeline" width="600" height="40"></canvas>
+    <div id="legend" class="legend"></div>
+    <details>
+      <summary>Sensor check</summary>
+      <p class="small">Standing upright with the phone vertical, the first acceleration value should read about +1.0 g. If it reads about &minus;1.0 g, tick the box below.</p>
+      <pre id="sensorVals">waiting for sensor data&hellip;</pre>
+      <label><input type="checkbox" id="flip"> Flip accelerometer sign (some phones report it the other way round)</label>
+      <p class="small">Measured sensor rate: <span id="rate">&ndash;</span> Hz (resampled to 50 Hz)</p>
+    </details>
+    <details>
+      <summary>Record labelled data</summary>
+      <p class="small">Saves 60 seconds of resampled sensor data as a CSV file on this phone. Nothing is uploaded.</p>
+      <select id="recLabel"></select>
+      <button id="recBtn">Record 60 s</button>
+      <span id="recStatus" class="small"></span>
+    </details>
+    <button id="stopBtn">Stop</button>
+  </div>
+</section>
+
+<section id="samples" class="panel">
+  <p class="hint">Six windows from people the model never saw during training, one per activity. Click one to see the signal and the model's prediction.</p>
+  <div id="sampleBtns" class="row"></div>
+  <canvas id="sigCanvas" width="640" height="220"></canvas>
+  <div id="sampleOut"></div>
+  <h3>Upload your own recording</h3>
+  <p class="small">A CSV with columns <code>ax, ay, az</code> (in g) and <code>gx, gy, gz</code> (in rad/s) sampled at 50 Hz, such as a file saved with <b>Record</b> on the Live tab.</p>
+  <input type="file" id="csvFile" accept=".csv,text/csv">
+  <div id="csvOut"></div>
+</section>
+
+<section id="results" class="panel">
+  <h2>How every method compared</h2>
+  <p class="small">Macro-F1 on 9 test people the models never saw (mean of 10 runs, bars show the 95% bootstrap confidence interval).</p>
+  <div id="chart"></div>
+  <h2>Model card</h2>
+  <ul>
+    <li><b>Task:</b> classify 2.56 s of accelerometer and gyroscope data into walking, walking upstairs, walking downstairs, sitting, standing or lying.</li>
+    <li><b>Model:</b> <span id="modelDesc">a small 1-D convolutional network</span>, running in plain JavaScript in your browser.</li>
+    <li><b>Training data:</b> the UCI Human Activity Recognition Using Smartphones dataset (Anguita et al., 2013; CC BY 4.0): 30 adults aged 19 to 48 wearing a Samsung Galaxy S II on the waist.</li>
+    <li><b>Test result:</b> <span id="testScore">see the chart above</span>.</li>
+    <li><b>Known weaknesses:</b> sitting and standing are easily confused, because the phone barely moves in either. Accuracy drops when the phone is held in the hand or carried in a bag, since the training phones were all on the waist.</li>
+    <li><b>Privacy:</b> sensor data never leaves this device. There is no server and no tracking.</li>
+    <li><b>Model check:</b> <span id="checkStatus">not run yet</span></li>
+  </ul>
+  <p>Built by Ahmed Hesham Desoky for the SYDE 522 (Fundamentals of AI) final project, University of Waterloo, Fall 2026. <a id="repoLink" href="https://github.com/aiiitsh/syde522-har">Code, notebooks and paper</a>.</p>
+</section>
+</main>
+<script src="model.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
