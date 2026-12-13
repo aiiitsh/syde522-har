@@ -1,0 +1,117 @@
+{
+ "methods": [
+  {
+   "name": "MiniRocket",
+   "family": "Raw signal",
+   "mean": 0.9742,
+   "lo": 0.9486,
+   "hi": 0.9923
+  },
+  {
+   "name": "LDA (5 dims) + MLP",
+   "family": "Feature-based",
+   "mean": 0.9644,
+   "lo": 0.9391,
+   "hi": 0.9836
+  },
+  {
+   "name": "Linear SVM",
+   "family": "Feature-based",
+   "mean": 0.9629,
+   "lo": 0.9324,
+   "hi": 0.9853
+  },
+  {
+   "name": "Ridge regression",
+   "family": "Feature-based",
+   "mean": 0.9622,
+   "lo": 0.9357,
+   "hi": 0.9826
+  },
+  {
+   "name": "RBF SVM",
+   "family": "Feature-based",
+   "mean": 0.9546,
+   "lo": 0.9315,
+   "hi": 0.9743
+  },
+  {
+   "name": "Perceptron",
+   "family": "Feature-based",
+   "mean": 0.9484,
+   "lo": 0.9068,
+   "hi": 0.9779
+  },
+  {
+   "name": "MLP",
+   "family": "Feature-based",
+   "mean": 0.9439,
+   "lo": 0.9085,
+   "hi": 0.9707
+  },
+  {
+   "name": "Gradient boosting",
+   "family": "Feature-based",
+   "mean": 0.9416,
+   "lo": 0.9043,
+   "hi": 0.9732
+  },
+  {
+   "name": "Random forest",
+   "family": "Feature-based",
+   "mean": 0.9336,
+   "lo": 0.9025,
+   "hi": 0.9613
+  },
+  {
+   "name": "Echo-state reservoir",
+   "family": "Raw signal",
+   "mean": 0.9159,
+   "lo": 0.842,
+   "hi": 0.971
+  },
+  {
+   "name": "LSTM",
+   "family": "Raw signal",
+   "mean": 0.9087,
+   "lo": 0.8321,
+   "hi": 0.9677
+  },
+  {
+   "name": "1-D CNN",
+   "family": "Raw signal",
+   "mean": 0.9077,
+   "lo": 0.8251,
+   "hi": 0.9649
+  },
+  {
+   "name": "Simple RNN",
+   "family": "Raw signal",
+   "mean": 0.8963,
+   "lo": 0.8148,
+   "hi": 0.9593
+  },
+  {
+   "name": "k-NN",
+   "family": "Feature-based",
+   "mean": 0.8955,
+   "lo": 0.8658,
+   "hi": 0.9241
+  },
+  {
+   "name": "Decision tree",
+   "family": "Feature-based",
+   "mean": 0.8627,
+   "lo": 0.8191,
+   "hi": 0.8972
+  },
+  {
+   "name": "Nearest centroid",
+   "family": "Baseline",
+   "mean": 0.8133,
+   "lo": 0.7757,
+   "hi": 0.855
+  }
+ ],
+ "app": "macro-F1 0.938 on the 9 test people (mean of 5 training runs); 0.856 when the test phones are randomly rotated"
+}

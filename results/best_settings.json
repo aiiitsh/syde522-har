@@ -1,0 +1,81 @@
+{
+ "Majority class": {
+  "model": "majority"
+ },
+ "Nearest centroid": {
+  "model": "nearest_centroid"
+ },
+ "Perceptron": {
+  "alpha": 0.0001,
+  "eta0": 0.001,
+  "max_iter": 20
+ },
+ "Ridge regression": {
+  "alpha": 0.01,
+  "degree": 1,
+  "pca": 561
+ },
+ "k-NN": {
+  "k": 5,
+  "metric": "manhattan",
+  "weights": "uniform"
+ },
+ "Linear SVM": {
+  "C": 0.1
+ },
+ "RBF SVM": {
+  "C": 10.0,
+  "gamma": 0.001,
+  "kernel": "rbf"
+ },
+ "MLP": {
+  "alpha": 0.1,
+  "layers": 1,
+  "lr": 0.001,
+  "units": 128
+ },
+ "Decision tree": {
+  "criterion": "gini",
+  "max_depth": 10,
+  "min_leaf": 1
+ },
+ "Random forest": {
+  "max_depth": null,
+  "max_features": "log2",
+  "n_trees": 100
+ },
+ "Gradient boosting": {
+  "lr": 0.1,
+  "max_depth": 2,
+  "n_iter": 100
+ },
+ "PCA/LDA + classifier": {
+  "clf": "mlp",
+  "method": "lda",
+  "n": 5
+ },
+ "1-D CNN": {
+  "dropout": 0.0,
+  "filters": 32,
+  "kernel": 5,
+  "layers": 2
+ },
+ "LSTM": {
+  "dropout": 0.0,
+  "layers": 2,
+  "units": 64
+ },
+ "Simple RNN": {
+  "layers": 1,
+  "step": 2,
+  "units": 128
+ },
+ "Echo-state reservoir": {
+  "radius": 0.9,
+  "scaling": 0.5,
+  "size": 300
+ },
+ "MiniRocket": {
+  "kernels": 5000
+ }
+}

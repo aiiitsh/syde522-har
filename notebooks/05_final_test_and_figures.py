@@ -26,6 +26,8 @@ from sklearn.neural_network import MLPClassifier
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.ensemble import RandomForestClassifier, HistGradientBoostingClassifier
 from sklearn.dummy import DummyClassifier
+from sklearn.linear_model import RidgeClassifierCV
+from sktime.transformations.panel.rocket import MiniRocketMultivariate
 from sklearn.metrics import confusion_matrix, f1_score
 import har_utils as H
 plt.rcParams.update({"font.size": 9, "axes.titlesize": 9, "axes.labelsize": 9, "legend.fontsize": 8,
@@ -158,3 +160,211 @@ for name, (csv, fam, _) in SOURCES.items():
         pd.DataFrame([row]).to_csv(TEST_CSV, mode="a", header=not os.path.exists(TEST_CSV), index=False)
 TEST = pd.read_csv(TEST_CSV)
 print(TEST.groupby("method")[["accuracy", "macro_f1"]].mean().sort_values("macro_f1").round(4))
+
+# %% [markdown]
+# ## 3. Summary table with confidence intervals
+# Two kinds of uncertainty: the spread over seeds, and a bootstrap over the 9 test people
+# (resampling whole people), which shows how much the score depends on who is tested.
+
+# %%
+import glob
+def person_bootstrap(method_csv, method, n=1000, seed=0):
+    files = sorted(glob.glob(f"{PRED_DIR}/{method_csv}_{method.replace(' ', '_').replace('/', '-')}_*.npy"))
+    preds = np.stack([np.load(f) for f in files])          # seeds x windows
+    people = np.unique(st); rng = np.random.RandomState(seed); vals = []
+    for _ in range(n):
+        pick = rng.choice(people, len(people), replace=True)
+        idx = np.concatenate([np.where(st == p)[0] for p in pick])
+        vals.append(np.mean([f1_score(yt[idx], pr[idx], average="macro") for pr in preds]))
+    return np.percentile(vals, [2.5, 97.5])
+
+rows = []
+for name, (csv, fam, _) in SOURCES.items():
+    d = TEST[TEST.method == name]
+    lo, hi = person_bootstrap(csv, name)
+    rows.append({"method": name, "family": fam, "test_f1": d.macro_f1.mean(), "seed_sd": d.macro_f1.std(ddof=1),
+                 "lo": lo, "hi": hi, "test_acc": d.accuracy.mean(), "n_seeds": len(d),
+                 "fit_s": d.fit_s.mean(), "ms_per_window": d.ms_per_window.mean()})
+SUM = pd.DataFrame(rows).merge(VAL[["method", "setting", "val_f1", "val_lo", "val_hi", "val_trials"]], on="method").sort_values("test_f1", ascending=False)
+SUM.to_csv(f"{R}/summary.csv", index=False)
+print(SUM[["method", "val_f1", "test_f1", "lo", "hi", "seed_sd", "test_acc", "fit_s", "ms_per_window"]].round(4).to_string())
+
+# per-person (fairness): worst test person for the top methods
+pp = []
+for name in SUM.method.head(6):
+    csv = SOURCES[name][0]
+    files = sorted(glob.glob(f"{PRED_DIR}/{csv}_{name.replace(' ', '_').replace('/', '-')}_*.npy"))
+    preds = np.stack([np.load(f) for f in files])
+    for p in np.unique(st):
+        m = st == p
+        pp.append({"method": name, "person": p, "f1": np.mean([f1_score(yt[m], pr[m], average="macro") for pr in preds])})
+PP = pd.DataFrame(pp); PP.to_csv(f"{R}/per_person.csv", index=False)
+print(PP.groupby("method").f1.agg(["min", "mean", "max"]).round(3))
+
+# paired comparison of the top 3 (same seeds)
+top = SUM.method.head(3).tolist()
+for a in range(3):
+    for b in range(a + 1, 3):
+        x = TEST[TEST.method == top[a]].sort_values("seed").macro_f1.values
+        z = TEST[TEST.method == top[b]].sort_values("seed").macro_f1.values
+        k = min(len(x), len(z))
+        if np.allclose(x[:k], z[:k]): print(top[a], "vs", top[b], ": identical"); continue
+        print(f"{top[a]} vs {top[b]}: mean difference {np.mean(x[:k]-z[:k]):+.4f}, Wilcoxon p = {stats.wilcoxon(x[:k], z[:k]).pvalue:.3f}")
+
+# %% [markdown]
+# ## 4. Figures
+
+# %%
+DISP = {"PCA/LDA + classifier": "LDA (5 dims) + MLP"}
+disp = lambda m: DISP.get(m, m)
+FAM_COL = {"Feature-based": "#2b6cb0", "Raw signal": "#dd6b20", "Baseline": "#8a8a8a"}
+S = SUM[SUM.method != "Majority class"].sort_values("test_f1")
+fig, ax = plt.subplots(figsize=(3.5, 3.6))
+yy = np.arange(len(S))
+for i, r in enumerate(S.itertuples()):
+    ax.errorbar(r.test_f1, i, xerr=[[r.test_f1 - r.lo], [r.hi - r.test_f1]], fmt="o", color=FAM_COL[r.family], capsize=2, ms=4)
+ax.set_yticks(yy); ax.set_yticklabels([disp(m) for m in S.method]); ax.set_xlabel("Test macro-F1 (9 unseen people)")
+ax.grid(axis="x", alpha=.3)
+for f, c in FAM_COL.items(): ax.plot([], [], "o", color=c, label=f)
+ax.legend(loc="lower right", fontsize=7)
+plt.savefig(f"{FIG}/fig1_comparison.pdf"); plt.savefig(f"{FIG}/fig1_comparison.png", dpi=200); plt.show()
+
+# %%
+def sweep_panel(ax, csv, param, label, logx=False, defaults_only=True):
+    df = pd.read_csv(f"{R}/{csv}.csv")
+    H.plot_sweep(df[df.p_swept == param], param, ax, logx=logx)
+    ax.set_xlabel(label); ax.set_title("")
+panels = [("knn", "k", "k-NN: neighbours k", True), ("linear_svm", "C", "Linear SVM: C", True),
+          ("mlp", "units", "MLP: hidden units", True), ("forest", "n_trees", "Random forest: number of trees", True),
+          ("cnn", "filters", "CNN: filters per layer", True), ("esn", "radius", "Reservoir: spectral radius", False)]
+fig, axes = plt.subplots(2, 3, figsize=(7.2, 4.0))
+for ax, (csv, p, lab, lg) in zip(axes.ravel(), panels):
+    try: sweep_panel(ax, csv, p, lab, lg)
+    except Exception as e: ax.set_title(f"{csv}: {e}")
+for ax in axes[:, 1:].ravel(): ax.set_ylabel("")
+plt.tight_layout(); plt.savefig(f"{FIG}/fig2_sweeps.pdf"); plt.savefig(f"{FIG}/fig2_sweeps.png", dpi=200); plt.show()
+
+# %%
+grid = pd.read_csv(f"{R}/rbf_svm_grid.csv")
+hm = grid.groupby(["p_C", "p_gamma"]).macro_f1.mean().unstack()
+hm.columns = [float(c) for c in hm.columns]; hm = hm[sorted(hm.columns)]
+fig, ax = plt.subplots(figsize=(3.5, 2.7))
+im = ax.imshow(hm.values, cmap="viridis", origin="lower", aspect="auto")
+ax.set_xticks(range(hm.shape[1])); ax.set_xticklabels([f"{c:g}" for c in hm.columns])
+ax.set_yticks(range(hm.shape[0])); ax.set_yticklabels([f"{c:g}" for c in hm.index])
+ax.set_xlabel("RBF width $\\gamma$"); ax.set_ylabel("Cost C")
+for i in range(hm.shape[0]):
+    for j in range(hm.shape[1]):
+        ax.text(j, i, f"{hm.values[i, j]:.2f}", ha="center", va="center", fontsize=7, color="w" if hm.values[i, j] < hm.values.max() - 0.15 else "k")
+plt.colorbar(im, ax=ax, label="Validation macro-F1")
+plt.savefig(f"{FIG}/fig3_svm_heatmap.pdf"); plt.show()
+
+# %%
+best_feat = SUM[SUM.family == "Feature-based"].method.iloc[0]
+best_raw = SUM[SUM.family == "Raw signal"].method.iloc[0]
+fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.0))
+for ax, name in zip(axes, [best_feat, best_raw]):
+    csv = SOURCES[name][0]
+    pred = np.load(sorted(glob.glob(f"{PRED_DIR}/{csv}_{name.replace(' ', '_').replace('/', '-')}_*.npy"))[0])
+    cm = confusion_matrix(yt, pred, normalize="true")
+    ax.imshow(cm, cmap="Blues", vmin=0, vmax=1)
+    for i in range(6):
+        for j in range(6):
+            ax.text(j, i, f"{100*cm[i, j]:.0f}", ha="center", va="center", fontsize=7, color="w" if cm[i, j] > .5 else "k")
+    ax.set_xticks(range(6)); ax.set_xticklabels(H.CLASSES, rotation=40, ha="right"); ax.set_yticks(range(6)); ax.set_yticklabels(H.CLASSES)
+    ax.set_xlabel("Predicted"); ax.set_title(f"{disp(name)} (% of true class)")
+axes[0].set_ylabel("True")
+plt.tight_layout(); plt.savefig(f"{FIG}/fig4_confusion.pdf"); plt.show()
+
+# %%
+lc = pd.read_csv(f"{R}/learning_curves.csv")
+fig, ax = plt.subplots(figsize=(3.5, 2.5))
+for name, c in zip(["RBF SVM", "MLP", "CNN", "MiniRocket"], ["#2b6cb0", "#38a169", "#dd6b20", "#805ad5"]):
+    d = H.summarize(lc[lc.model == name], "n_people")
+    d = d.sort_values("n_people")
+    ax.plot(d.n_people, d["mean"], "o-", color=c, label=name, ms=3); ax.fill_between(d.n_people, d.lo, d.hi, color=c, alpha=.2)
+ax.set_xlabel("Number of training people"); ax.set_ylabel("Validation macro-F1"); ax.grid(alpha=.3); ax.legend(fontsize=7)
+plt.savefig(f"{FIG}/fig5_learning_curves.pdf"); plt.show()
+
+# %%
+fig, ax = plt.subplots(figsize=(3.5, 2.6))
+for r in SUM[SUM.method != "Majority class"].itertuples():
+    ax.scatter(r.ms_per_window, r.test_f1, color=FAM_COL[r.family], s=18)
+    off = {"Ridge regression": (-62, -9), "Linear SVM": (4, -8), "PCA/LDA + classifier": (-20, 6), "Perceptron": (-48, -3), "MLP": (4, -5)}.get(r.method, (3, 2))
+    ax.annotate(disp(r.method), (r.ms_per_window, r.test_f1), fontsize=6, xytext=off, textcoords="offset points")
+ax.set_xscale("log"); ax.set_xlabel("Prediction time per window (ms, log scale)"); ax.set_ylabel("Test macro-F1"); ax.grid(alpha=.3)
+plt.savefig(f"{FIG}/fig6_cost.pdf"); plt.show()
+
+# %%
+aug = pd.read_csv(f"{R}/augmentation.csv")
+A = H.summarize(aug, ["aug", "test"])
+fig, ax = plt.subplots(figsize=(3.5, 2.4))
+order = ["none", "jitter", "scaling", "rotation"]
+for k, (t, c) in enumerate([("normal", "#2b6cb0"), ("rotated", "#dd6b20")]):
+    d = A[A.test == t].set_index("aug").loc[order]
+    x = np.arange(4) + (k - .5) * .3
+    ax.bar(x, d["mean"], .3, yerr=[d["mean"] - d.lo, d.hi - d["mean"]], color=c, capsize=2,
+           label="validation people" if t == "normal" else "same people, phone rotated")
+ax.set_xticks(range(4)); ax.set_xticklabels(["none", "jitter", "scaling", "rotation"]); ax.set_xlabel("Training augmentation")
+ax.set_ylabel("Validation macro-F1"); ax.set_ylim(0.3, 1.0); ax.legend(fontsize=7, loc="upper center", bbox_to_anchor=(0.5, 1.2), ncol=2); ax.grid(axis="y", alpha=.3)
+plt.savefig(f"{FIG}/fig7_augmentation.pdf"); plt.show()
+
+# %% [markdown]
+# ## 5. Export the app model
+# A small CNN on the 6 signals a phone browser provides (total acceleration and
+# gyroscope), trained with rotation augmentation so the phone's exact orientation in a
+# pocket matters less. Its weights go into `docs/model/cnn6.json`; 20 test windows and
+# their Keras probabilities go into `check.json` so the JavaScript version can be verified.
+
+# %%
+R6 = H.load_raw(channels=6)
+cnn_best = best["1-D CNN"]
+app_p = {"filters": min(int(cnn_best["filters"]), 32), "kernel": int(cnn_best["kernel"]), "layers": int(cnn_best["layers"]), "dropout": cnn_best["dropout"]}
+aug_src = open("04_extras.py").read()
+exec(aug_src[aug_src.index("def rot_matrix"):aug_src.index("cnn_df = pd.read_csv")])
+app_rows = []
+for seed in range(5):
+    keras.utils.set_random_seed(seed)
+    rng = np.random.RandomState(seed)
+    tr, es = H.subject_folds(R6["s_train"], 7, seed)[0]
+    Xa = np.concatenate([R6["X_train"][tr], rotate(R6["X_train"][tr], rng)]); ya = np.concatenate([yf[tr], yf[tr]])
+    mu, sd = Xa.mean(axis=(0, 1)), Xa.std(axis=(0, 1)) + 1e-8
+    m6 = build_seq("1-D CNN", app_p, seed, n_ch=6)
+    m6.compile(optimizer=keras.optimizers.Adam(1e-3), loss="sparse_categorical_crossentropy")
+    m6.fit((Xa - mu) / sd, ya, validation_data=((R6["X_train"][es] - mu) / sd, yf[es]), epochs=40, batch_size=64, verbose=0,
+           callbacks=[keras.callbacks.EarlyStopping(patience=5, restore_best_weights=True)])
+    pr = m6.predict((R6["X_test"] - mu) / sd, verbose=0)
+    prr = m6.predict((rotate(R6["X_test"], np.random.RandomState(99)) - mu) / sd, verbose=0)
+    app_rows.append({"seed": seed, "test_f1": f1_score(yt, pr.argmax(1), average="macro"),
+                     "test_f1_rotated": f1_score(yt, prr.argmax(1), average="macro"), "params": m6.count_params()})
+    if seed == 0: app_model, app_mu, app_sd = m6, mu, sd
+APP = pd.DataFrame(app_rows); APP.to_csv(f"{R}/app_model_test.csv", index=False)
+print(APP.round(4)); print(APP[["test_f1", "test_f1_rotated"]].agg(["mean", "std"]).round(4))
+
+layers_json = []
+for L in app_model.layers:
+    if isinstance(L, layers.Conv1D):
+        k, b = L.get_weights(); layers_json.append({"type": "conv1d", "k": k.shape[0], "cin": k.shape[1], "cout": k.shape[2],
+                                                    "kernel": np.round(k.ravel(), 6).tolist(), "bias": np.round(b, 6).tolist()})
+    elif isinstance(L, layers.MaxPooling1D): layers_json.append({"type": "maxpool", "size": 2})
+    elif isinstance(L, layers.GlobalAveragePooling1D): layers_json.append({"type": "gap"})
+    elif isinstance(L, layers.Dense):
+        k, b = L.get_weights(); layers_json.append({"type": "dense", "cin": k.shape[0], "cout": k.shape[1],
+                                                   "kernel": np.round(k.ravel(), 6).tolist(), "bias": np.round(b, 6).tolist()})
+os.makedirs(f"{DOCS}/model", exist_ok=True); os.makedirs(f"{DOCS}/samples", exist_ok=True); os.makedirs(f"{DOCS}/results", exist_ok=True)
+desc = f"a 1-D CNN with {app_p['layers']} convolutional layers of {app_p['filters']} filters (width {app_p['kernel']}), {app_model.count_params():,} weights in total, trained with rotation augmentation"
+json.dump({"classes": H.CLASSES, "mean": app_mu.tolist(), "std": app_sd.tolist(), "layers": layers_json, "description": desc},
+          open(f"{DOCS}/model/cnn6.json", "w"))
+rng = np.random.RandomState(1); idx = rng.choice(len(yt), 20, replace=False)
+probs = app_model.predict((R6["X_test"][idx] - app_mu) / app_sd, verbose=0)
+json.dump({"windows": np.round(R6["X_test"][idx], 6).tolist(), "probs": probs.tolist()}, open(f"{DOCS}/model/check.json", "w"))
+samples = []
+for c in range(6):
+    i = np.where(yt == c)[0][40]
+    samples.append({"label": H.CLASSES[c], "person": int(st[i]), "window": np.round(R6["X_test"][i], 5).tolist()})
+json.dump(samples, open(f"{DOCS}/samples/samples.json", "w"))
+summary = {"methods": [{"name": disp(r.method), "family": r.family, "mean": round(r.test_f1, 4), "lo": round(r.lo, 4), "hi": round(r.hi, 4)}
+                       for r in SUM[SUM.method != "Majority class"].itertuples()],
+           "app": f"macro-F1 {APP.test_f1.mean():.3f} on the 9 test people (mean of 5 training runs); {APP.test_f1_rotated.mean():.3f} when the test phones are randomly rotated"}
+json.dump(summary, open(f"{DOCS}/results/summary.json", "w"), indent=1)
+print(desc); print(os.path.getsize(f"{DOCS}/model/cnn6.json") / 1024, "KB")

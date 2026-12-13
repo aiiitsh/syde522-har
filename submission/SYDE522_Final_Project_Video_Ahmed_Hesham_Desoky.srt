@@ -1,0 +1,52 @@
+1
+00:00:00,000 --> 00:00:06,000
+Can a phone in your pocket tell whether you are walking, climbing stairs, sitting, standing or lying down?
+
+2
+00:00:06,000 --> 00:00:15,000
+The phone's accelerometer and gyroscope give a stream of motion. We want to label every 2.56 second window with the right activity, for people the model has never met.
+
+3
+00:00:15,000 --> 00:00:24,000
+We used the UCI HAR dataset: 30 people. 21 people are for training and 9 different people are kept hidden for the final test.
+
+4
+00:00:24,000 --> 00:00:33,000
+We compared 17 methods from the course: linear models, SVMs, trees, k-NN and neural networks on the features, plus CNN, RNN, LSTM and reservoir models on the raw signals.
+
+5
+00:00:33,000 --> 00:00:43,000
+Every model was tuned with cross-validation split by person, over at least three settings with five or more trials. Only the best setting was tested, once, on the nine hidden people.
+
+6
+00:00:43,000 --> 00:00:53,000
+MiniRocket scored best with a macro F1 of 0.974, but simple linear models on good features were almost as good, at about 0.96.
+
+7
+00:00:53,000 --> 00:01:03,000
+Most mistakes are sitting versus standing. A phone held a different way breaks the CNN, 0.97 drops to 0.58, so we trained it with random rotations, which brought it back to 0.87.
+
+8
+00:01:03,000 --> 00:01:12,000
+This is ActivityLens, our web app. It reads the phone's motion sensors and runs the CNN right in the browser.
+
+9
+00:01:12,000 --> 00:01:21,000
+Here it replays a real test person: walking, stairs, sitting, standing and lying are recognized live.
+
+10
+00:01:21,000 --> 00:01:27,000
+On a laptop you can replay real recordings from the test people, or upload your own sensor file.
+
+11
+00:01:27,000 --> 00:01:33,000
+The site also shows the project results and a model card. Everything is public on GitHub.
+
+12
+00:01:33,000 --> 00:01:41,000
+Takeaways: test on new people, strong features go a long way, and real-world apps need training that matches how phones are really held.
+
+13
+00:01:41,000 --> 00:01:48,000
+Ahmed Hesham Desoky, ahdesoky@uwaterloo.ca. Thank you for watching.
+

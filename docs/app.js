@@ -139,7 +139,7 @@ $("csvFile").onchange = async e => {
 // ---------------------------------------------------------------- results & model check
 function drawChart(R) {
   const rows = R.methods.slice().sort((a, b) => b.mean - a.mean), H = 22, W = 640, L = 190, x0 = Math.min(...rows.map(r => r.lo)) - 0.02;
-  const sx = v => L + (W - L - 40) * (v - x0) / (1 - x0);
+  const sx = v => L + (W - L - 60) * (v - x0) / (1 - x0);
   const fam = { "Feature-based": "#2b6cb0", "Raw signal": "#dd6b20", "Baseline": "#999" };
   let svg = `<svg viewBox="0 0 ${W} ${rows.length * H + 40}" width="100%" font-family="sans-serif" font-size="12">`;
   rows.forEach((r, i) => {
@@ -147,7 +147,7 @@ function drawChart(R) {
     svg += `<text x="${L - 8}" y="${y + 13}" text-anchor="end">${r.name}</text>
       <line x1="${sx(r.lo)}" x2="${sx(r.hi)}" y1="${y + 9}" y2="${y + 9}" stroke="#333"/>
       <circle cx="${sx(r.mean)}" cy="${y + 9}" r="5" fill="${fam[r.family] || "#555"}"/>
-      <text x="${sx(r.hi) + 6}" y="${y + 13}" fill="#555">${r.mean.toFixed(3)}</text>`;
+      <text x="${W - 4}" y="${y + 13}" text-anchor="end" fill="#555">${r.mean.toFixed(3)}</text>`;
   });
   const yb = rows.length * H + 18;
   for (let t = Math.ceil(x0 * 20) / 20; t <= 1.0001; t += 0.05) svg += `<text x="${sx(t)}" y="${yb + 14}" text-anchor="middle" fill="#666">${t.toFixed(2)}</text><line x1="${sx(t)}" x2="${sx(t)}" y1="6" y2="${yb}" stroke="#eee"/>`;

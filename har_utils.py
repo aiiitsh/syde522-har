@@ -191,7 +191,9 @@ def plot_sweep(df, param, ax, metric="macro_f1", label=None, logx=False, color=N
     if numeric:
         ax.plot(xs, m, "o-", label=label, color=color, ms=3)
         ax.fill_between(xs, lo, hi, alpha=0.25, color=color)
-        if logx: ax.set_xscale("log")
+        if logx:
+            from matplotlib.ticker import NullFormatter
+            ax.set_xscale("log"); ax.xaxis.set_minor_formatter(NullFormatter())
     else:
         ax.errorbar(xs, m, yerr=[m - lo, hi - m], fmt="o", capsize=3, label=label, color=color)
         ax.set_xticks(xs); ax.set_xticklabels(x[order], rotation=20)

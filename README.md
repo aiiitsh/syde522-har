@@ -9,6 +9,24 @@ on people they never saw during training.
 
 **Live app:** https://aiiitsh.github.io/syde522-har/ (open it on a phone and tap Start).
 
+**Paper, video and bonus:** see [`submission/`](submission/) (paper PDF, notebooks PDF, bonus app report, video with subtitles).
+
+## Main result
+
+Macro-F1 on the 9 test people no model saw during development (95% bootstrap CI over people):
+
+| Method | Test macro-F1 |
+| --- | --- |
+| MiniRocket (raw signals) | 0.974 [0.949, 0.992] |
+| LDA (5 dims) + MLP | 0.964 [0.939, 0.984] |
+| Linear SVM | 0.963 [0.932, 0.985] |
+| Ridge regression | 0.962 [0.936, 0.983] |
+| RBF SVM | 0.955 [0.932, 0.974] |
+| 1-D CNN (raw signals) | 0.908 [0.825, 0.965] |
+| Majority class | 0.051 |
+
+Full table in `results/summary.csv` and Fig. 1 of the paper.
+
 ## What is in this repository
 
 | Path | Contents |
@@ -22,6 +40,10 @@ on people they never saw during training.
 | `results/` | Every validation trial and test run as CSV |
 | `figures/` | Figures used in the paper |
 | `docs/` | The ActivityLens web app (served by GitHub Pages) |
+| `paper/` | Paper sources (python-docx generator) and the Word version |
+| `submission/` | Everything handed in: paper, notebooks PDF, bonus PDF, video and subtitles |
+| `screenshots/` | Screenshots of the app used in the bonus file and video |
+| `tools/` | Scripts that made the screenshots, video, music and bonus PDF |
 
 Each `.py` notebook is the same code as its `.ipynb` version (paired with jupytext).
 
