@@ -9,7 +9,7 @@ on people they never saw during training.
 
 **Live app:** https://aiiitsh.github.io/syde522-har/ (open it on a phone and tap Start).
 
-**Paper, video and bonus:** see [`submission/`](submission/) (paper PDF, notebooks PDF, bonus app report, video with subtitles).
+**Paper, video and bonus:** see [`submission/`](submission/) (paper PDF, notebooks PDF, bonus app report, video with subtitles). The paper's LaTeX source is in [`paper/`](paper/).
 
 ## Main result
 
