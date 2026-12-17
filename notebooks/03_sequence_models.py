@@ -3,10 +3,11 @@
 # **Ahmed Hesham Desoky** (ahdesoky@uwaterloo.ca)
 #
 # **What's going on:** these models read the raw 128 x 9 sensor windows directly
-# and have to learn their own features. Each trial trains on 18 people and validates
+# and have to learn their own features. Each trial uses 18 people for training and validates
 # on 3 different people (a new group for each of 5 seeds). Networks use Adam and
-# stop early when the validation loss stops improving (Lecture 9), so epochs and
-# batch size are not tuned.
+# stop early when the loss on 3 further people, taken from the 18 training people,
+# stops improving (Lecture 9), so epochs and batch size are not tuned. The 3
+# validation people are only used to score the trained model.
 
 # %%
 import os, sys, time, warnings
@@ -31,14 +32,18 @@ def standardise(Xtr, Xva):
     mu, sd = Xtr.mean(axis=(0, 1)), Xtr.std(axis=(0, 1)) + 1e-8
     return (Xtr - mu) / sd, (Xva - mu) / sd
 
-def keras_fit_predict(model, Xtr, ytr, Xva, yva, epochs=40, batch=64):
-    Xtr, Xva = standardise(Xtr, Xva)
+def keras_fit_predict(model, Xtr, ytr, Xva, yva, g_tr=None, epochs=40, batch=64):
+    """Train with early stopping on 3 people taken from the TRAINING fold, then score the
+    validation people. The validation people are never used during training."""
+    tr, es = H.subject_folds(g_tr, 6, 0)[0]          # 15 people train, 3 people early stopping
+    Xa, Xes = standardise(Xtr[tr], Xtr[es])
+    _, Xv = standardise(Xtr[tr], Xva)
     model.compile(optimizer=keras.optimizers.Adam(1e-3), loss="sparse_categorical_crossentropy")
     cb = keras.callbacks.EarlyStopping(patience=5, restore_best_weights=True)
     t0 = time.time()
-    model.fit(Xtr, ytr, validation_data=(Xva, yva), epochs=epochs, batch_size=batch, callbacks=[cb], verbose=0)
+    model.fit(Xa, ytr[tr], validation_data=(Xes, ytr[es]), epochs=epochs, batch_size=batch, callbacks=[cb], verbose=0)
     fit_s = time.time() - t0
-    t1 = time.time(); pred = model.predict(Xva, verbose=0, batch_size=512).argmax(1); pred_s = time.time() - t1
+    t1 = time.time(); pred = model.predict(Xv, verbose=0, batch_size=512).argmax(1); pred_s = time.time() - t1
     return pred, fit_s, pred_s
 
 def sweep(name, make, defaults, grid, fit_predict):
@@ -114,7 +119,7 @@ def make_lstm(p, seed):
     return keras.Model(inp, layers.Dense(6, activation="softmax")(h))
 lstm = sweep("lstm", make_lstm, {"units": 64, "layers": 1, "dropout": 0.0},
     {"units": [16, 32, 64, 128], "layers": [1, 2], "dropout": [0.0, 0.2, 0.5]},
-    lambda m, a, b, c, d: keras_fit_predict(m, a, b, c, d, epochs=25, batch=128))
+    lambda m, a, b, c, d, g_tr: keras_fit_predict(m, a, b, c, d, g_tr, epochs=25, batch=128))
 
 # %% [markdown]
 # ## Simple RNN (Lecture 11)
@@ -131,4 +136,4 @@ def make_rnn(p, seed):
     return keras.Model(inp, layers.Dense(6, activation="softmax")(h))
 rnn = sweep("rnn", make_rnn, {"units": 64, "layers": 1, "step": 2},
     {"units": [16, 32, 64, 128], "layers": [1, 2], "step": [1, 2, 4]},
-    lambda m, a, b, c, d: keras_fit_predict(m, a, b, c, d, epochs=30, batch=128))
+    lambda m, a, b, c, d, g_tr: keras_fit_predict(m, a, b, c, d, g_tr, epochs=30, batch=128))

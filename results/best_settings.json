@@ -55,20 +55,20 @@
   "n": 5
  },
  "1-D CNN": {
-  "dropout": 0.0,
-  "filters": 32,
+  "dropout": 0.2,
+  "filters": 128,
   "kernel": 5,
   "layers": 2
  },
  "LSTM": {
   "dropout": 0.0,
-  "layers": 2,
-  "units": 64
+  "layers": 1,
+  "units": 128
  },
  "Simple RNN": {
-  "layers": 1,
+  "layers": 2,
   "step": 2,
-  "units": 128
+  "units": 64
  },
  "Echo-state reservoir": {
   "radius": 0.9,

@@ -1,5 +1,6 @@
 UCI HAR Dataset/
 *.zip
+!paper/overleaf_project.zip
 __pycache__/
 .ipynb_checkpoints/
 results/test_predictions/

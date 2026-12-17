@@ -1,0 +1,250 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\title{Hand-Engineered or Learned Features?\\ Recognising the Activities of New People\\ from Smartphone Sensors with 17 Methods}
+
+\author{\IEEEauthorblockN{Ahmed Hesham Desoky}
+\IEEEauthorblockA{\textit{SYDE 522: Foundations of Artificial Intelligence, Fall 2026}\\
+\textit{University of Waterloo}\\
+Waterloo, Canada\\
+ahdesoky@uwaterloo.ca}}
+
+\maketitle
+
+\begin{abstract}
+An activity tracker in a phone has to work for people it has never seen, yet most published results do not separate new people from new recordings of known people.
+We asked whether classifiers on hand-engineered features or models that learn their own features from raw signals generalise better to new people.
+Using the UCI smartphone dataset (30 people, 10{,}299 windows of 2.56\,s, six activities), we compared 17 methods, from baselines and linear models to SVMs, tree ensembles, multilayer perceptrons, convolutional, recurrent and reservoir networks, and MiniRocket.
+Each method had three or more parameters varied under person-wise cross-validation with 5 to 35 trials per setting, and the best setting was tested once on nine held-out people.
+MiniRocket scored highest (macro-F1 0.974), but linear models on engineered features were within 0.012 (0.962--0.964) and trained in seconds.
+Trained networks on raw signals scored well in validation but only 0.872--0.921 on the test people, below the linear models.
+Most remaining errors were between sitting and standing, and a randomly rotated phone cut a CNN from 0.953 to 0.592, which rotation augmentation restored to 0.846.
+For new people, good features with a simple model are the strongest and cheapest choice; we deploy a small rotation-robust CNN in a public web app.
+\end{abstract}
+
+\begin{IEEEkeywords}
+human activity recognition, smartphone sensors, subject-independent evaluation, SVM, convolutional neural network
+\end{IEEEkeywords}
+
+\section{Introduction and Background}
+In this project, I use machine learning to classify 2.56-second windows of smartphone accelerometer and gyroscope signals, recorded from a phone worn at the waist, into one of six activities: walking, walking upstairs, walking downstairs, sitting, standing, or lying down. Every model is tested on people whose data it never saw during training.
+
+Recognising activity from a phone underlies step and exercise tracking, inactivity alerts for older adults, rehabilitation monitoring and context-aware apps~\cite{wang2019deep}. Such a system meets new users every day, so the number that matters is how well it works for a \emph{new person}, not for new windows from people already seen. Errors also have unequal costs: confusing walking with walking downstairs rarely matters, but confusing lying down with sitting can hide a fall. We therefore report the macro-averaged F1 score, which weighs all six classes equally, together with per-class recall and the score of the worst test person.
+
+Anguita \emph{et al.} released the dataset used here and classified 561 engineered features with a multiclass SVM~\cite{anguita2012hardware,anguita2013public}. Ronao and Cho showed that a 1-D convolutional network on the raw signals matches that SVM (94.8\% versus 94.6\% accuracy)~\cite{ronao2015deep}. Hammerla \emph{et al.} compared feed-forward, convolutional and LSTM networks on three wearable datasets and found that the best model depends strongly on the dataset~\cite{hammerla2016deep}; Ord\'o\~nez and Roggen combined convolution with LSTMs~\cite{ordonez2016deep}, and Wang \emph{et al.} survey deep methods for the field~\cite{wang2019deep}. Most of these studies report one best number per model. We instead compare a wide range of methods under one person-wise protocol with repeated trials and confidence intervals, and ask: \emph{do hand-engineered or learned features generalise better to new people?} Our hypothesis was that learned features would win, as the deep-learning literature suggests. We also deploy a model in a phone browser to see what changes outside the lab.
+
+\subsection{Dataset}
+The UCI ``Human Activity Recognition Using Smartphones'' dataset~\cite{anguita2013public,uci_har} (CC BY 4.0) contains 30 volunteers aged 19 to 48 who performed the six activities with a Samsung Galaxy S II on the waist. The accelerometer and gyroscope were sampled at 50\,Hz and cut into 2.56\,s windows (128 samples) with 50\% overlap, giving 10{,}299 windows. Classes are roughly balanced (13.7\% to 18.9\% each). Each window is given in two forms, and we use both as model inputs (X). The \textbf{raw signals} are a $128\times9$ time series: total acceleration and body acceleration (gravity removed by a 0.3\,Hz filter) in units of $g$, and angular velocity in rad/s, each along $x$, $y$ and $z$. The \textbf{engineered features} are 561 numbers per window (means, deviations, energies, correlations, FFT statistics and angles to gravity), scaled to $[-1,1]$. The output (Y) is one of the six activity labels, encoded as an integer class. All inputs are numeric; they are standardised with statistics of the training fold only. Fig.~\ref{fig:raw} in the Appendix shows example windows.
+
+\subsection{Training, Validation and Test Data}
+The official split keeps 21 people (7{,}352 windows) for training and 9 different people (2{,}947 windows) for testing. We tuned every method by \emph{grouped} cross-validation inside the 21 training people: 7 folds, each holding out 3 whole people. Splitting by person matters because overlapping windows of the same person are near-duplicates, so a random split would leak them into validation. Fast models were repeated with 5 seeds that reshuffle the folds (35 trials per setting), slower ones with 2 seeds (14 trials), and neural networks with 5 trials that each hold out a different 3-person group. Neural networks need a stopping point; they stopped when the loss on 3 \emph{further} people, taken from the training fold, stopped improving, so the validation people were only used for scoring. The best validation setting of every method was written to a file before the test people were loaded. Each was then retrained on all 21 people (10 seeds, or 5 for the slowest models) and scored once on the test people. Confidence intervals are 95\% bootstrap intervals (SciPy, 10{,}000 resamples) over trials for validation and over the 9 test people for test scores.
+
+\section{Methods}
+Table~\ref{tab:methods} lists the methods and why each was chosen. We used every course algorithm that suits a supervised, fixed-length multiclass task, so that the comparison covers the main families: linear models on features (perceptron, ridge, linear SVM), instance-based learning (k-NN), kernels (SVM), trees, backpropagation networks on features (MLP), and models that read the raw time series and learn their own features (CNN, LSTM, simple RNN, echo-state reservoir). We added MiniRocket~\cite{dempster2021minirocket}, a state-of-the-art time-series classifier that convolves the signals with about 10{,}000 fixed random kernels and trains only a ridge readout, because it tests whether \emph{learned} convolution weights are needed at all. Reinforcement learning was not used because the task has no actions or rewards; k-means and t-SNE were used only for analysis (Appendix).
+
+For each method we varied the parameters that control its capacity or regularisation, one at a time around a sensible default, with the ranges in Table~\ref{tab:methods}; the RBF SVM also had a $5\times5$ grid over $C$ and $\gamma$, since these two interact~\cite{pedregosa2011sklearn}. Networks used the Adam optimiser and early stopping (patience 5), so epochs were set by the stopping rule and batch size was fixed, as the course recommends. Other parameters were left at library defaults. We measured validation macro-F1 for every setting, and also recorded training and prediction time.
+
+\begin{table*}[t]
+\caption{Methods compared, why each was chosen, and the parameters varied (best values in Table~\ref{tab:results})}
+\label{tab:methods}
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{@{}p{3.0cm}p{1.1cm}X p{5.7cm}@{}}
+\toprule
+Method (lecture) & Input & Why it was chosen & Parameters varied \\
+\midrule
+Majority class; nearest centroid & features & Floor that every method must beat & none \\
+Perceptron (L1) & features & Simplest linear classifier: is the problem linearly separable? & learning rate $10^{-4}$--1; epochs 1--100; L2 penalty 0--$10^{-2}$ \\
+Ridge classifier (L2) & features & Closed-form linear model; tests polynomial features and PCA & $\lambda$ $10^{-3}$--$10^{3}$; degree 1, 2; PCA 10--561 components \\
+k-nearest neighbours (L1) & features & No training; tests whether similar windows share labels across people & $k$ 1--51; Euclidean, Manhattan, Mahalanobis; uniform or distance weights \\
+Linear SVM (L4) & features & Max-margin linear model; strong on 561 features~\cite{anguita2012hardware} & $C$ $10^{-3}$--100 (its only parameter) \\
+Kernel SVM (L5--L6) & features & Non-linear boundaries with few parameters & $C$ 0.1--1000; $\gamma$ $10^{-4}$--1; kernel linear, cubic, RBF \\
+MLP, backpropagation (L8--L9) & features & Learns non-linear combinations of the features & hidden units 16--512; layers 1--3; L2 $10^{-5}$--0.1; learning rate $10^{-4}$--$10^{-2}$ \\
+Decision tree, random forest, gradient boosting & features & Interpretable splits; ensembles reduce variance or bias & tree: depth, leaf size, criterion; forest: trees 10--300, depth, features per split; boosting: learning rate, depth, iterations \\
+PCA or LDA + k-NN, SVM, MLP (L7) & features & Do fewer, better dimensions help? & PCA 5--200 or LDA 1--5 components; classifier \\
+1-D CNN (L12) & raw $128\times9$ & Learns local motion patterns, shift-invariant in time & filters 8--128; kernel width 3--11; conv layers 1--3; dropout 0--0.6 \\
+LSTM (L11)~\cite{hochreiter1997lstm} & raw & Gated memory for longer patterns & units 16--128; layers 1, 2; dropout 0--0.5 \\
+Simple RNN (L11) & raw & Recurrent baseline; prone to vanishing gradients & units 16--128; layers 1, 2; keep every 1st, 2nd or 4th sample \\
+Echo-state reservoir (L11)~\cite{jaeger2001echo} & raw & Fixed random recurrence, trained readout only & size 50--1000; spectral radius 0.5--1.2; input scaling 0.1--2 \\
+MiniRocket~\cite{dempster2021minirocket} (beyond course) & raw & Fixed random convolutions with a ridge readout & number of kernels 1{,}000--10{,}000 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\section{Results}
+\subsection{Overall Comparison}
+Fig.~\ref{fig:comparison} and Table~\ref{tab:results} give the test scores. MiniRocket was best (macro-F1 0.974, 95\% interval 0.949--0.992), followed by a cluster of simple models on the engineered features: LDA to 5 dimensions followed by an MLP (0.964), the linear SVM (0.963) and ridge regression (0.962). Across 10 seeds MiniRocket beat each of these by about 0.01, but a Wilcoxon signed-rank test over the nine test people gave $p\geq0.09$ for each pair, so the top four are not clearly different. Even the perceptron reached 0.948. All four networks on raw signals scored lower on new people (0.872--0.921), with the widest intervals of any method.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig1_comparison.pdf}
+\caption{Test macro-F1 on the 9 held-out people for every method (mean over 5--10 training seeds; bars are 95\% bootstrap intervals over test people). MiniRocket and linear models on engineered features lead; raw-signal networks generalise worse. The majority-class baseline (0.05) is omitted.}
+\label{fig:comparison}
+\end{figure}
+
+\begin{table*}[t]
+\caption{Best validation setting, validation and test macro-F1 with 95\% intervals, test accuracy, and cost of every method, sorted by test macro-F1}
+\label{tab:results}
+\centering\footnotesize
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+Method & Best setting (chosen on validation) & Validation F1 [95\% CI] & Test F1 [95\% CI] & Test acc. & Fit (s) & ms/window \\
+\midrule
+MiniRocket & kernels=5000 & 0.977 [0.957, 0.993] & \textbf{0.974} [0.949, 0.992] & 0.973 & 48.6 & 1.135 \\
+LDA + MLP & LDA 5 dims, then MLP & 0.954 [0.936, 0.974] & \textbf{0.964} [0.939, 0.984] & 0.964 & 0.8 & 0.004 \\
+Linear SVM & $C$=0.1 & 0.942 [0.922, 0.960] & \textbf{0.963} [0.932, 0.985] & 0.962 & 4.9 & 0.006 \\
+Ridge regression & $\alpha$=0.01, deg.=1, PCA=561 & 0.947 [0.935, 0.957] & \textbf{0.962} [0.936, 0.983] & 0.962 & 5.2 & 0.003 \\
+RBF SVM & $C$=10, $\gamma$=1e-3, kernel=RBF & 0.937 [0.924, 0.953] & \textbf{0.955} [0.932, 0.974] & 0.955 & 1.2 & 0.441 \\
+Perceptron & $\alpha$=1e-4, $\eta$=1e-3, epochs=20 & 0.925 [0.911, 0.937] & \textbf{0.948} [0.907, 0.978] & 0.948 & 0.4 & 0.003 \\
+MLP & $\alpha$=0.1, layers=1, lr=1e-3, units=128 & 0.935 [0.918, 0.950] & \textbf{0.944} [0.908, 0.971] & 0.944 & 14.9 & 0.004 \\
+Gradient boosting & lr=0.1, depth=2, iter.=100 & 0.937 [0.920, 0.954] & \textbf{0.942} [0.904, 0.973] & 0.942 & 19.9 & 0.026 \\
+Random forest & depth=none, feat.=log2, trees=100 & 0.922 [0.905, 0.940] & \textbf{0.934} [0.902, 0.961] & 0.936 & 1.6 & 0.022 \\
+1-D CNN & drop=0.2, filters=128, kernel=5, layers=2 & 0.964 [0.943, 0.977] & \textbf{0.921} [0.845, 0.974] & 0.921 & 35.2 & 0.191 \\
+Echo-state reservoir & $\rho$=0.9, scale=0.5, size=300 & 0.950 [0.912, 0.977] & \textbf{0.916} [0.842, 0.971] & 0.915 & 1.2 & 0.155 \\
+LSTM & drop=0, layers=1, units=128 & 0.932 [0.915, 0.949] & \textbf{0.904} [0.823, 0.958] & 0.904 & 92.5 & 0.501 \\
+k-NN & $k$=5, manhattan, uniform & 0.883 [0.872, 0.894] & \textbf{0.896} [0.866, 0.924] & 0.900 & 0.0 & 1.120 \\
+Simple RNN & layers=2, step=2, units=64 & 0.925 [0.873, 0.951] & \textbf{0.872} [0.793, 0.931] & 0.874 & 19.9 & 0.179 \\
+Decision tree & gini, depth=10, leaf=1 & 0.848 [0.818, 0.877] & \textbf{0.863} [0.819, 0.897] & 0.866 & 2.2 & 0.000 \\
+Nearest centroid & -- & 0.782 [0.761, 0.798] & \textbf{0.813} [0.776, 0.855] & 0.823 & 0.1 & 0.005 \\
+Majority class & -- & 0.053 [0.052, 0.054] & \textbf{0.051} [0.050, 0.053] & 0.182 & 0.0 & 0.000 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+The clearest pattern in Table~\ref{tab:results} is the drop from validation to test for the trained networks on raw signals. The CNN had the second-highest validation score (0.964) but scored 0.921 on the test people; the RNN fell from 0.925 to 0.872. The linear models moved the other way, from about 0.945 to 0.962, and MiniRocket, whose features are random and fixed, barely changed (0.977 to 0.974). The networks' test intervals are also two to three times wider, because their scores vary much more from one test person to the next (Fig.~\ref{fig:comparison}). The engineered features include gravity angles and spectral statistics that describe posture and motion in a person-independent way, whereas a network trained on 18 to 21 people can fit movement habits of those particular people. Early stopping cannot explain the gap: the networks stopped on separate training people, and in a preliminary run where they stopped on the validation people, the LSTM and RNN validation scores were inflated by about 0.03, while the CNN's was not.
+
+\subsection{Effect of Parameters}
+Fig.~\ref{fig:sweeps} shows six representative sweeps, and Figs.~\ref{fig:allfeat} and \ref{fig:allraw} in the Appendix show all 41 of them. \textbf{k-NN} improved from 0.842 at $k=1$ to 0.879 at $k=15$--25 as voting smoothed noisy neighbours, and the Manhattan distance (0.883 at $k=5$) beat the Euclidean one (0.867). Whitening for a Mahalanobis distance hurt badly (0.697) because it amplifies hundreds of low-variance, noisy directions. Because parameters were varied one at a time, the chosen k-NN setting ($k=5$, Manhattan) never met the better $k$; a joint search would likely add about 0.01. The \textbf{linear SVM} peaked at $C=0.01$--0.1 (0.942) and declined to 0.925 at $C=100$: a soft margin regularises. The \textbf{MLP} was flat (0.927--0.935) across 16 to 512 units, 1 to 3 layers and every L2 penalty, which suggests the classes are nearly linearly separable in feature space. The \textbf{random forest} saturated at 50 trees and preferred $\log_2 561$ features per split (0.922 versus 0.892 for 30\%). The \textbf{CNN} needed at least 16 filters (8 gave 0.943, 32 or more about 0.964) and two convolutional layers (one gave 0.948), and was insensitive to kernel width and dropout. The \textbf{reservoir} improved with size (0.901 at 50 units, 0.948 at 300) but barely changed with spectral radius, even at 1.2, because each window is only 128 steps long.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig2_sweeps.pdf}
+\caption{Validation macro-F1 against one parameter for six methods (mean with 95\% bootstrap band over 5--35 trials; other parameters at their defaults). Most methods are robust over wide ranges; k-NN needs $k\geq15$, the linear SVM needs a soft margin, the CNN needs 16 or more filters, and the reservoir needs about 300 units.}
+\label{fig:sweeps}
+\end{figure*}
+
+Fig.~\ref{fig:svm} shows the RBF SVM grid. Performance was high for $\gamma\leq10^{-3}$ and $C\geq1$, then collapsed to chance (0.05) for $\gamma\geq0.1$: the Gaussians become so narrow that the SVM turns into a lookup table that cannot generalise. The other sweeps told the same story. The perceptron lost accuracy with a strong L2 penalty (0.818 at 0.01) and with a single epoch (0.893); ridge regression was stable for $\lambda\leq10$ but fell to 0.702 with only 10 PCA components, and degree-2 polynomial features hurt (0.887). A depth-2 decision tree reached only 0.370, and boosting worked best with very shallow trees (depth 2, 0.937). The \textbf{simple RNN} was the most sensitive network: with one layer, using all 128 time steps scored 0.783 while keeping every 4th step scored 0.915, because shorter sequences ease the vanishing-gradient problem, and a second layer raised it from 0.838 to 0.925. The \textbf{LSTM} improved steadily with units (0.884 at 16, 0.932 at 128), as its gates avoid this problem. LDA to its maximum of 5 dimensions lifted k-NN, SVM and MLP all to about 0.95, while PCA needed 200 components to reach 0.93 (Fig.~\ref{fig:dimred}): a supervised projection keeps what separates the classes.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig3_svm_heatmap.pdf}
+\caption{RBF SVM validation macro-F1 over cost $C$ and width $\gamma$ (mean of 7 folds $\times$ 2 seeds). Large $\gamma$ turns the SVM into a lookup table and performance collapses to chance.}
+\label{fig:svm}
+\end{figure}
+
+\subsection{Where the Errors Are}
+Both the best feature model and MiniRocket make almost all their errors between sitting and standing (Fig.~\ref{fig:confusion}): 11\% of sitting windows were called standing. A waist-worn phone barely moves in either posture, and its tilt differs only slightly. Per person, MiniRocket's macro-F1 ranged from 0.888 to 0.999, the linear SVM's from 0.859 to 0.998 and the perceptron's from 0.804 to 0.993, so the average hides a much weaker result for some users.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.8\textwidth]{fig4_confusion.pdf}
+\caption{Confusion matrices on the 9 test people (\% of each true class, one training seed) for the best feature model and the best raw-signal model. Both confuse sitting with standing.}
+\label{fig:confusion}
+\end{figure*}
+
+\subsection{How Much Data Is Needed}
+Fig.~\ref{fig:lc} trains four models on 3 to 15 people (3 further people are kept for the CNN's early stopping). With only 3 people MiniRocket already reached 0.942 and the CNN 0.920, while the RBF SVM and MLP scored about 0.85. With 15 people the order was MiniRocket (0.978), CNN (0.959), RBF SVM (0.939) and MLP (0.935). The CNN levelled off after 6 people, while the feature models were still rising slowly, so more people would help them most.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig5_learning_curves.pdf}
+\caption{Validation macro-F1 against the number of training people (5 trials each; bands are 95\% bootstrap intervals). Random-kernel features need the fewest people.}
+\label{fig:lc}
+\end{figure}
+
+\subsection{Deployment: Phone Orientation and the ActivityLens App}
+Real users carry phones at different angles. When the validation people's sensor axes were randomly rotated about the vertical axis (with up to 15$^\circ$ tilt), a CNN trained normally dropped from 0.953 to 0.592 (Fig.~\ref{fig:aug}). Jitter and scaling augmentation~\cite{um2017augmentation} did not help. Training on rotated copies recovered 0.846 on rotated data at a small cost on normal data (0.940). We therefore deployed a small CNN (2 layers of 32 filters, 6{,}342 weights) on the six signals a browser provides (total acceleration and gyroscope), trained with rotation augmentation. It scored 0.948 $\pm$ 0.014 on the test people and 0.870 on rotated test data (5 runs). The ActivityLens web app (\url{https://aiiitsh.github.io/syde522-har/}) runs this network in plain JavaScript on the phone, resamples the browser's motion events to 50\,Hz and updates every 1.28\,s; its outputs match Keras to within $2\times10^{-6}$, and no data leaves the device.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig7_augmentation.pdf}
+\caption{CNN validation macro-F1 with each training augmentation, scored on the normal validation people and on the same people with the phone randomly rotated (5 trials; bars are 95\% bootstrap intervals). Only rotation augmentation survives a rotated phone.}
+\label{fig:aug}
+\end{figure}
+
+\section{Discussion}
+Three findings stand out. First, our hypothesis was wrong: for recognising the activities of new people, learned features did not pay. Linear models on good engineered features matched or beat every trained neural network and train in seconds; even the perceptron, the oldest method in the course, scored 0.948. Second, validation scores of the trained networks overstated how well they work on new people, and only the separate test people exposed this; with just 21 training people, a validation fold of 3 people is a noisy estimate. Third, MiniRocket shows that learned weights are not what makes raw-signal models work here: thousands of random, fixed convolutions with a linear readout gave the best and most stable result, echoing the reservoir and random-feature models of the lectures. Its cost is speed: 49\,s to train and 1.1\,ms per window, against 0.006\,ms for the linear SVM (Fig.~\ref{fig:cost}). For a phone app, where the raw signals are all that is available, a small CNN trained with rotation augmentation was a good compromise (0.948 $\pm$ 0.014\ on the test people).
+
+The work has limits. All data come from one phone model at one body position and from young adults, so the scores overstate real-world accuracy; the rotation experiment and the app make this concrete. Sitting and standing remain hard for every method. Parameters were varied one at a time, so interactions were only explored for the RBF SVM, and some sweeps used 14 rather than 35 trials. Differences of 0.01 between the top methods are within the noise.
+
+\section{Conclusion}
+We compared 17 methods on a person-independent smartphone activity task, varying three or more parameters for each and repeating every experiment at least five times. MiniRocket achieved the best test macro-F1 (0.974), with LDA plus an MLP, the linear SVM and ridge regression close behind (0.962--0.964), while the CNN, LSTM, RNN and reservoir networks generalised less well to new people (0.872--0.921) despite strong validation scores. Sitting versus standing remains the main error, and rotation augmentation is essential once the phone leaves the lab; a 6{,}342-weight CNN trained this way now runs live in a public web app. Future work should collect data from more people and body positions, and tune parameters jointly rather than one at a time.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\clearpage
+\appendices
+\section{Code, Data, App and Use of Generative AI}
+All code, every validation trial (CSV), the test runs and the figures are at \url{https://github.com/aiiitsh/syde522-har}; notebooks 01--05 reproduce every number in this paper. The ActivityLens app is at \url{https://aiiitsh.github.io/syde522-har/}. Claude (Anthropic)~\cite{claude2026} was used to help write code, plan the experiments and edit the text. All experiments were run and all results were checked by the author.
+
+\section{Additional Figures}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\columnwidth]{figA_dimred.pdf}
+\caption{PCA or LDA followed by k-NN, SVM or MLP: validation macro-F1 against the number of components (7 trials; bands are 95\% intervals). LDA's 5 supervised dimensions beat 200 PCA components.}
+\label{fig:dimred}
+\end{figure}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\columnwidth]{fig6_cost.pdf}
+\caption{Test macro-F1 against prediction time per window (log scale). Linear models are both among the most accurate and the fastest.}
+\label{fig:cost}
+\end{figure}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\columnwidth]{fig_tsne.pdf}
+\caption{t-SNE of the 561 engineered features (3{,}000 training windows). Moving and still activities separate cleanly; sitting and standing overlap.}
+\label{fig:tsne}
+\end{figure}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\columnwidth]{fig_kmeans_elbow.pdf}
+\caption{k-means within-cluster sum of squares against $k$. $k=2$ recovers moving versus still (99.7\% agreement), but $k=6$ matches the six labels poorly (adjusted Rand index 0.42), so the classes are not natural clusters.}
+\label{fig:kmeans}
+\end{figure}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.55\columnwidth]{app_live_walking.png}
+\caption{The ActivityLens Live tab on a phone, recognising walking from replayed sensor data of a test person.}
+\label{fig:app}
+\end{figure}
+
+\begin{figure*}[!ht]
+\centering
+\includegraphics[width=\textwidth,height=0.86\textheight,keepaspectratio]{figA_sweeps_features.pdf}
+\caption{Every parameter sweep of the feature-based methods: validation macro-F1 (mean and 95\% bootstrap band or error bar over 14--35 trials) against one parameter, with the others at their defaults.}
+\label{fig:allfeat}
+\end{figure*}
+
+\begin{figure*}[!ht]
+\centering
+\includegraphics[width=\textwidth]{figA_sweeps_raw.pdf}
+\caption{Every parameter sweep of the raw-signal methods (5 trials per setting; mean and 95\% bootstrap band).}
+\label{fig:allraw}
+\end{figure*}
+
+\begin{figure*}[!ht]
+\centering
+\includegraphics[width=\textwidth]{fig_raw_examples.pdf}
+\caption{Example raw total-acceleration windows for each activity (one training person). Moving activities oscillate; still ones differ mainly in the direction of gravity.}
+\label{fig:raw}
+\end{figure*}
+
+\end{document}

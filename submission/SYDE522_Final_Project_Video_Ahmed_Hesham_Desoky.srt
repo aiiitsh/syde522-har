@@ -1,52 +1,76 @@
 1
-00:00:00,000 --> 00:00:06,000
-Can a phone in your pocket tell whether you are walking, climbing stairs, sitting, standing or lying down?
+00:00:01,000 --> 00:00:07,500
+Can the phone in your pocket tell what you are doing?
 
 2
-00:00:06,000 --> 00:00:15,000
-The phone's accelerometer and gyroscope give a stream of motion. We want to label every 2.56 second window with the right activity, for people the model has never met.
+00:00:08,500 --> 00:00:13,500
+Walking, climbing stairs, sitting, standing or lying down.
 
 3
-00:00:15,000 --> 00:00:24,000
-We used the UCI HAR dataset: 30 people. 21 people are for training and 9 different people are kept hidden for the final test.
+00:00:13,500 --> 00:00:18,700
+The hard part: it has to work for people it has never seen before.
 
 4
-00:00:24,000 --> 00:00:33,000
-We compared 17 methods from the course: linear models, SVMs, trees, k-NN and neural networks on the features, plus CNN, RNN, LSTM and reservoir models on the raw signals.
+00:00:19,500 --> 00:00:25,000
+We used the UCI HAR dataset: 30 people wearing a phone on the waist.
 
 5
-00:00:33,000 --> 00:00:43,000
-Every model was tuned with cross-validation split by person, over at least three settings with five or more trials. Only the best setting was tested, once, on the nine hidden people.
+00:00:25,000 --> 00:00:30,700
+Each 2.56-second window comes as raw motion signals and as 561 hand-made features.
 
 6
-00:00:43,000 --> 00:00:53,000
-MiniRocket scored best with a macro F1 of 0.974, but simple linear models on good features were almost as good, at about 0.96.
+00:00:31,500 --> 00:00:36,500
+21 people are used for training. 9 people are locked away until the very end.
 
 7
-00:00:53,000 --> 00:01:03,000
-Most mistakes are sitting versus standing. A phone held a different way breaks the CNN, 0.97 drops to 0.58, so we trained it with random rotations, which brought it back to 0.87.
+00:00:36,500 --> 00:00:41,700
+Every setting is checked on 3 training people the model did not learn from.
 
 8
-00:01:03,000 --> 00:01:12,000
-This is ActivityLens, our web app. It reads the phone's motion sensors and runs the CNN right in the browser.
+00:00:42,500 --> 00:00:47,500
+We compared 17 methods from the course and beyond.
 
 9
-00:01:12,000 --> 00:01:21,000
-Here it replays a real test person: walking, stairs, sitting, standing and lying are recognized live.
+00:00:47,500 --> 00:00:52,700
+Some read the hand-made features; others learn straight from the raw signals.
 
 10
-00:01:21,000 --> 00:01:27,000
-On a laptop you can replay real recordings from the test people, or upload your own sensor file.
+00:00:53,500 --> 00:00:58,000
+Each method had at least three parameters varied.
 
 11
-00:01:27,000 --> 00:01:33,000
-The site also shows the project results and a model card. Everything is public on GitHub.
+00:00:58,000 --> 00:01:02,700
+Every result was repeated five or more times, with 95% error bars.
 
 12
-00:01:33,000 --> 00:01:41,000
-Takeaways: test on new people, strong features go a long way, and real-world apps need training that matches how phones are really held.
+00:01:03,500 --> 00:01:09,500
+On the 9 unseen people, MiniRocket scored best, with a macro-F1 of 0.974.
 
 13
-00:01:41,000 --> 00:01:48,000
-Ahmed Hesham Desoky, ahdesoky@uwaterloo.ca. Thank you for watching.
+00:01:09,500 --> 00:01:16,700
+Simple linear models on good features came very close, and train in seconds.
+
+14
+00:01:17,500 --> 00:01:23,000
+Turning the phone in the pocket confuses a normally trained network.
+
+15
+00:01:23,000 --> 00:01:27,700
+Training it with random rotations brings most of the accuracy back.
+
+16
+00:01:28,500 --> 00:01:35,000
+ActivityLens runs the model live in the phone's browser.
+
+17
+00:01:35,000 --> 00:01:43,700
+Here it follows a real test person through all six activities, using data it never trained on.
+
+18
+00:01:44,500 --> 00:01:51,700
+Test on new people, keep models simple, and train for the real world.
+
+19
+00:01:52,500 --> 00:01:57,500
+Ahmed Hesham Desoky  ·  ahdesoky@uwaterloo.ca
 

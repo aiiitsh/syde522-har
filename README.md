@@ -22,7 +22,7 @@ Macro-F1 on the 9 test people no model saw during development (95% bootstrap CI 
 | Linear SVM | 0.963 [0.932, 0.985] |
 | Ridge regression | 0.962 [0.936, 0.983] |
 | RBF SVM | 0.955 [0.932, 0.974] |
-| 1-D CNN (raw signals) | 0.908 [0.825, 0.965] |
+| 1-D CNN (raw signals) | 0.921 [0.845, 0.974] |
 | Majority class | 0.051 |
 
 Full table in `results/summary.csv` and Fig. 1 of the paper.
@@ -40,7 +40,7 @@ Full table in `results/summary.csv` and Fig. 1 of the paper.
 | `results/` | Every validation trial and test run as CSV |
 | `figures/` | Figures used in the paper |
 | `docs/` | The ActivityLens web app (served by GitHub Pages) |
-| `paper/` | Paper sources (python-docx generator) and the Word version |
+| `paper/` | LaTeX source of the paper (IEEE conference template, also on Overleaf) and its build scripts |
 | `submission/` | Everything handed in: paper, notebooks PDF, bonus PDF, video and subtitles |
 | `screenshots/` | Screenshots of the app used in the bonus file and video |
 | `tools/` | Scripts that made the screenshots, video, music and bonus PDF |
@@ -52,6 +52,8 @@ Each `.py` notebook is the same code as its `.ipynb` version (paired with jupyte
 * Official split: 21 training people, 9 test people. The test people are used once, at the end.
 * Hyperparameters are chosen by grouped cross-validation inside the 21 training people
   (7 folds, 3 whole people held out per fold), repeated over several seeds.
+* Neural networks stop training when the loss on 3 further *training* people stops improving, so the
+  validation people are only used for scoring.
 * At least 5 trials for every setting; results are reported with bootstrap 95% confidence intervals.
 
 ## Running it

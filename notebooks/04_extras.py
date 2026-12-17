@@ -88,14 +88,21 @@ def make_cnn(p, seed, n_ch):
     h = layers.GlobalAveragePooling1D()(h); h = layers.Dropout(p["dropout"])(h)
     return keras.Model(inp, layers.Dense(6, activation="softmax")(h))
 
-def train_cnn(p, Xtr, ytr, Xva, yva, seed, aug="none", epochs=40):
+def train_cnn(p, Xtr, ytr, g_tr, seed, aug="none", epochs=40, es_people=None):
+    """Early stopping uses 3 people from the training set (or es_people if given),
+    never the validation people."""
     rng = np.random.RandomState(seed)
+    if es_people is None:
+        tr_i, es_i = H.subject_folds(g_tr, 6, seed)[0]
+        Xes, yes = Xtr[es_i], ytr[es_i]; Xtr, ytr = Xtr[tr_i], ytr[tr_i]
+    else:
+        Xes, yes = es_people
     Xtr = np.concatenate([Xtr, augment(Xtr, aug, rng)]) if aug != "none" else Xtr
     ytr = np.concatenate([ytr, ytr]) if aug != "none" else ytr
     mu, sd = Xtr.mean(axis=(0, 1)), Xtr.std(axis=(0, 1)) + 1e-8
     m = make_cnn(p, seed, Xtr.shape[2])
     m.compile(optimizer=keras.optimizers.Adam(1e-3), loss="sparse_categorical_crossentropy")
-    m.fit((Xtr - mu) / sd, ytr, validation_data=((Xva - mu) / sd, yva), epochs=epochs, batch_size=64, verbose=0,
+    m.fit((Xtr - mu) / sd, ytr, validation_data=((Xes - mu) / sd, yes), epochs=epochs, batch_size=64, verbose=0,
           callbacks=[keras.callbacks.EarlyStopping(patience=5, restore_best_weights=True)])
     return m, mu, sd
 
@@ -105,7 +112,7 @@ for aug in ["none", "jitter", "scaling", "rotation"]:
     for seed in SEEDS:
         if (aug, seed) in done: continue
         tr, va = H.subject_folds(g, 7, seed)[0]
-        m, mu, sd = train_cnn(best, X[tr], y[tr], X[va], y[va], seed, aug)
+        m, mu, sd = train_cnn(best, X[tr], y[tr], g[tr], seed, aug)
         rows = []
         for test_kind in ["normal", "rotated"]:
             Xv = X[va] if test_kind == "normal" else rotate(X[va], np.random.RandomState(100 + seed))
@@ -117,8 +124,9 @@ print(H.summarize(aug_df, ["aug", "test"]).round(3))
 
 # %% [markdown]
 # ## Learning curves: number of training people
-# For each seed, 3 people are held out for validation and the model is trained on the
-# first n of the remaining 18 people.
+# For each seed, 3 people are held out for validation. Of the remaining 18 people, 3 are
+# kept aside for the CNN's early stopping, and every model is trained on the first n of
+# the other 15 people.
 
 # %%
 lc_csv = f"{R}/learning_curves.csv"
@@ -127,7 +135,8 @@ Xf = FEAT["X_train"]
 for seed in SEEDS:
     tr_all, va = H.subject_folds(g, 7, seed)[0]
     people = np.random.RandomState(seed).permutation(np.unique(g[tr_all]))
-    for n in [3, 6, 9, 12, 18]:
+    es_idx = np.where(np.isin(g, people[15:]))[0]
+    for n in [3, 6, 9, 12, 15]:
         tr = np.where(np.isin(g, people[:n]))[0]
         for name in ["RBF SVM", "MLP", "CNN", "MiniRocket"]:
             if (name, n, seed) in done: continue
@@ -137,7 +146,7 @@ for seed in SEEDS:
             elif name == "MLP":
                 pred = make_pipeline(StandardScaler(), MLPClassifier((128,), early_stopping=True, max_iter=200, random_state=seed)).fit(Xf[tr], y[tr]).predict(Xf[va])
             elif name == "CNN":
-                m, mu, sd = train_cnn(best, X[tr], y[tr], X[va], y[va], seed)
+                m, mu, sd = train_cnn(best, X[tr], y[tr], g[tr], seed, es_people=(X[es_idx], y[es_idx]))
                 pred = m.predict((X[va] - mu) / sd, verbose=0).argmax(1)
             else:
                 pred = MiniRocketClf(10000, seed).fit(X[tr], y[tr]).predict(X[va])

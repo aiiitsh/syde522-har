@@ -107,7 +107,9 @@ def run_sweep(make_model, settings, X, y, groups, out_csv, seeds=range(5),
     """Train/validate every setting x seed x fold and append rows to out_csv.
 
     make_model(params, seed) -> model.  settings: list of dicts.
-    fit_predict(model, Xtr, ytr, Xva, yva) -> y_pred (default: sklearn fit/predict).
+    fit_predict(model, Xtr, ytr, Xva, yva[, g_tr]) -> y_pred (default: sklearn fit/predict).
+    If fit_predict takes g_tr, it gets the person IDs of the training rows (used by
+    neural networks to hold out early-stopping people inside the training fold).
     folds_per_seed: use only the first k folds for each seed (k=1 for slow
     neural networks: each trial then holds out a different 3-person group).
     Rows already in out_csv are skipped, so a crashed run can simply be restarted."""
@@ -141,7 +143,9 @@ def run_sweep(make_model, settings, X, y, groups, out_csv, seeds=range(5),
             model.fit(X[tr], y[tr]); fit_s = time.time() - t0
             t1 = time.time(); pred = model.predict(X[va]); pred_s = time.time() - t1
         else:
-            pred, fit_s, pred_s = fit_predict(model, X[tr], y[tr], X[va], y[va])
+            import inspect
+            extra = {"g_tr": groups[tr]} if "g_tr" in inspect.signature(fit_predict).parameters else {}
+            pred, fit_s, pred_s = fit_predict(model, X[tr], y[tr], X[va], y[va], **extra)
         row = {"tag": tag, "setting": key, **{f"p_{k}": v for k, v in params.items()},
                "seed": seed, "fold": f, "fit_s": fit_s, "ms_per_window": 1000 * pred_s / len(va)}
         row.update(evaluate(y[va], pred))

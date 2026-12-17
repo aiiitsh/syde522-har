@@ -310,6 +310,85 @@ ax.set_ylabel("Validation macro-F1"); ax.set_ylim(0.3, 1.0); ax.legend(fontsize=
 plt.savefig(f"{FIG}/fig7_augmentation.pdf"); plt.show()
 
 # %% [markdown]
+# ### Appendix figures: every parameter sweep
+# One panel per varied parameter (mean validation macro-F1 with a 95% bootstrap band,
+# other parameters at their defaults). These back up the "Effect of parameters" section.
+
+# %%
+PRETTY = {"eta0": "learning rate", "max_iter": "epochs", "alpha": "L2 penalty", "pca": "PCA components", "degree": "poly. degree",
+          "k": "neighbours k", "metric": "distance", "weights": "vote weights", "C": "cost C", "gamma": "RBF width γ", "kernel": "kernel",
+          "units": "hidden units", "layers": "layers", "lr": "learning rate", "max_depth": "max depth", "min_leaf": "min leaf size",
+          "criterion": "criterion", "n_trees": "number of trees", "max_features": "features per split", "n_iter": "iterations",
+          "filters": "filters per layer", "dropout": "dropout", "step": "time step", "size": "reservoir size",
+          "radius": "spectral radius", "scaling": "input scale", "kernels": "random kernels"}
+SWEEPS_FEAT = [("Perceptron", "perceptron", ["eta0", "max_iter", "alpha"]), ("Ridge", "ridge", ["alpha", "degree", "pca"]),
+               ("k-NN", "knn", ["k", "metric", "weights"]), ("Linear SVM", "linear_svm", ["C"]),
+               ("Kernel SVM", "rbf_svm", ["C", "gamma", "kernel"]), ("MLP", "mlp", ["units", "layers", "alpha", "lr"]),
+               ("Tree", "tree", ["max_depth", "min_leaf", "criterion"]), ("Forest", "forest", ["n_trees", "max_depth", "max_features"]),
+               ("Boosting", "boosting", ["lr", "max_depth", "n_iter"])]
+SWEEPS_RAW = [("1-D CNN", "cnn", ["filters", "kernel", "layers", "dropout"]), ("LSTM", "lstm", ["units", "layers", "dropout"]),
+              ("RNN", "rnn", ["units", "layers", "step"]), ("Reservoir", "esn", ["size", "radius", "scaling"]),
+              ("MiniRocket", "minirocket", ["kernels"])]
+
+def _lab(v):
+    if isinstance(v, float) and np.isnan(v): return "none"
+    try:
+        f = float(v)
+        if f != 0 and (abs(f) < 0.01 or abs(f) >= 1e4):
+            m, e = f"{f:.0e}".split("e"); return f"{m}e{int(e)}" if m != "1" else f"1e{int(e)}"
+        return f"{f:g}"
+    except (TypeError, ValueError): return str(v)
+
+def cat_sweep(ax, df, col, title, color="#2b6cb0", label=None, ylabel=True):
+    d = df.copy(); d["_x"] = [_lab(v) for v in d[col]]
+    s = H.summarize(d, "_x")
+    def key(x):
+        try: return (0, float(x))
+        except ValueError: return (1 if x != "none" else 2, x)
+    s = s.iloc[sorted(range(len(s)), key=lambda i: key(s["_x"].iloc[i]))]
+    xs = np.arange(len(s)); labs = list(s["_x"])
+    numeric = all(key(x)[0] in (0, 2) for x in labs)
+    if numeric:
+        ax.plot(xs, s["mean"], "o-", color=color, ms=3, lw=1.2, label=label)
+        ax.fill_between(xs, s.lo, s.hi, color=color, alpha=.25)
+    else:
+        ax.errorbar(xs, s["mean"], yerr=[s["mean"] - s.lo, s.hi - s["mean"]], fmt="o", color=color, ms=3.5, capsize=3)
+        ax.set_xlim(-0.6, len(xs) - 0.4)
+    long_ = sum(len(x) for x in labs) > 10
+    shown = [l if (not numeric or len(labs) <= 5 or i % 2 == 0 or i == len(labs) - 1 and len(labs) % 2 == 1) else "" for i, l in enumerate(labs)]
+    long_ = sum(len(x) for x in shown) > 12
+    ax.set_xticks(xs); ax.set_xticklabels(shown, rotation=35 if long_ else 0, ha="right" if long_ else "center")
+    ax.set_title(title, fontsize=8); ax.grid(alpha=.3)
+    if ylabel: ax.set_ylabel("Val. macro-F1")
+
+def all_sweeps(spec, ncol, fname, extra=None):
+    n = sum(len(p) for _, _, p in spec) + (1 if extra else 0)
+    nrow = int(np.ceil(n / ncol))
+    fig, axes = plt.subplots(nrow, ncol, figsize=(7.2, 1.5 * nrow))
+    axes = axes.ravel(); i = 0
+    for name, csv, params in spec:
+        df = pd.read_csv(f"{R}/{csv}.csv")
+        for p in params:
+            cat_sweep(axes[i], df[df.p_swept == p], f"p_{p}", f"{name}: {PRETTY.get(p, p)}", ylabel=(i % ncol == 0)); i += 1
+    if extra: extra(axes[i]); i += 1
+    for ax in axes[i:]: ax.axis("off")
+    plt.tight_layout(h_pad=0.8, w_pad=0.6); plt.savefig(f"{FIG}/{fname}.pdf"); plt.show()
+
+def dimred_panel(ax):
+    d = pd.read_csv(f"{R}/dimred.csv")
+    for (meth, clf), c in zip([("pca", "knn"), ("pca", "svm"), ("pca", "mlp"), ("lda", "knn"), ("lda", "svm"), ("lda", "mlp")],
+                              ["#90cdf4", "#4299e1", "#2c5282", "#fbd38d", "#ed8936", "#9c4221"]):
+        s = H.summarize(d[(d.p_method == meth) & (d.p_clf == clf)], "p_n").sort_values("p_n")
+        ax.plot(s.p_n, s["mean"], "o-", ms=2.5, lw=1, color=c, label=f"{meth.upper()}+{clf.upper() if clf != 'mlp' else 'MLP'}")
+        ax.fill_between(s.p_n, s.lo, s.hi, color=c, alpha=.2)
+    ax.set_xscale("log"); ax.set_xlabel("Number of components (log scale)"); ax.set_ylabel("Validation macro-F1"); ax.grid(alpha=.3)
+    ax.legend(fontsize=7, ncol=2, loc="lower right")
+
+all_sweeps(SWEEPS_FEAT, 5, "figA_sweeps_features")
+fig, ax = plt.subplots(figsize=(3.5, 2.5)); dimred_panel(ax); plt.savefig(f"{FIG}/figA_dimred.pdf"); plt.show()
+all_sweeps(SWEEPS_RAW, 5, "figA_sweeps_raw")
+
+# %% [markdown]
 # ## 5. Export the app model
 # A small CNN on the 6 signals a phone browser provides (total acceleration and
 # gyroscope), trained with rotation augmentation so the phone's exact orientation in a

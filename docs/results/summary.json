@@ -64,6 +64,13 @@
    "hi": 0.9613
   },
   {
+   "name": "1-D CNN",
+   "family": "Raw signal",
+   "mean": 0.9214,
+   "lo": 0.8453,
+   "hi": 0.9738
+  },
+  {
    "name": "Echo-state reservoir",
    "family": "Raw signal",
    "mean": 0.9159,
@@ -73,23 +80,9 @@
   {
    "name": "LSTM",
    "family": "Raw signal",
-   "mean": 0.9087,
-   "lo": 0.8321,
-   "hi": 0.9677
-  },
-  {
-   "name": "1-D CNN",
-   "family": "Raw signal",
-   "mean": 0.9077,
-   "lo": 0.8251,
-   "hi": 0.9649
-  },
-  {
-   "name": "Simple RNN",
-   "family": "Raw signal",
-   "mean": 0.8963,
-   "lo": 0.8148,
-   "hi": 0.9593
+   "mean": 0.9044,
+   "lo": 0.8231,
+   "hi": 0.9579
   },
   {
    "name": "k-NN",
@@ -97,6 +90,13 @@
    "mean": 0.8955,
    "lo": 0.8658,
    "hi": 0.9241
+  },
+  {
+   "name": "Simple RNN",
+   "family": "Raw signal",
+   "mean": 0.8717,
+   "lo": 0.7932,
+   "hi": 0.9314
   },
   {
    "name": "Decision tree",
@@ -113,5 +113,5 @@
    "hi": 0.855
   }
  ],
- "app": "macro-F1 0.938 on the 9 test people (mean of 5 training runs); 0.856 when the test phones are randomly rotated"
+ "app": "macro-F1 0.948 on the 9 test people (mean of 5 training runs); 0.870 when the test phones are randomly rotated"
 }

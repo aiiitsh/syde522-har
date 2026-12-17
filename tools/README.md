@@ -1,10 +1,10 @@
 # Tools
 
-Scripts that produced the submission extras. They were run once on a Linux machine with Chrome,
-Playwright, ffmpeg and LibreOffice; paths inside point to that machine's working folders.
+Scripts that produced the submission extras. They were run on Linux with Chrome, Playwright,
+ffmpeg and TeX Live; paths inside point to the working folders used at the time.
 
-* `video/music.py`: synthesizes the original ambient background track.
-* `video/make_stream.py`, `video/shoot.py`: replay test-person sensor data into the app and take screenshots.
-* `video/make_video.py`: builds the video slides, burned-in subtitles, the `.srt` file and the final MP4.
+* `video/music2.py`: synthesizes the original piano-and-pad background track (no samples).
+* `video/make_stream.py`, `video/shoot.py`: replay a test person's sensor data into the app and take screenshots.
+* `video/render.py`: draws every animated scene, burns in the subtitles, writes the `.srt` and the 1080p MP4.
 * `bonus/make_bonus.py`: builds the bonus PDF from the screenshots.
-* `notebooks_to_pdf.py`: turns the executed notebooks into one PDF.
+* `notebooks_to_pdf.py`: turns the executed notebooks into one PDF with a cover page.

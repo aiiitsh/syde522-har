@@ -31,7 +31,7 @@ print(counts)
 print("windows per person: min", pd.Series(F["s_train"]).value_counts().min(), "max", pd.Series(F["s_train"]).value_counts().max())
 
 # %% [markdown]
-# ## Raw signal examples (Fig. A)
+# ## Raw signal examples (paper appendix)
 
 # %%
 fig, axes = plt.subplots(2, 3, figsize=(7.2, 3.2), sharex=True, sharey=True)
@@ -47,7 +47,7 @@ axes[0, 0].legend(loc="lower left", fontsize=7)
 plt.savefig(f"{FIG}/fig_raw_examples.pdf"); plt.show()
 
 # %% [markdown]
-# ## t-SNE of the 561 features (Fig. 7)
+# ## t-SNE of the 561 features (paper appendix)
 # Points close together in the map are similar windows. Run on a random sample of
 # 3,000 training windows to keep it fast.
 
