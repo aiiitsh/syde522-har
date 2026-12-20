@@ -104,7 +104,7 @@ def s_split(im, d, t, D):
     header(d, t, "Fair testing", "New people, not new windows")
     rng = np.random.RandomState(4); test_ids = set(rng.choice(30, 9, replace=False))
     order = [i for i in range(30) if i not in test_ids]
-    fold = (int(max(0, t - 5.2) / 1.1)) % 7 if t > 5.2 else -1
+    fold = (int(max(0, t - 3.8) / 0.8)) % 7 if t > 3.8 else -1
     for i in range(30):
         x = 240 + (i % 10) * 150; y = 340 + (i // 10) * 150; st = 0.6 + 0.03 * i
         is_test = i in test_ids; ph = ramp(t, 2.2)
@@ -112,10 +112,10 @@ def s_split(im, d, t, D):
         if t > 2.2: col = tuple(int(a + (b - a) * ph) for a, b in zip(MUT, ORG if is_test else ACC))
         if not is_test and fold >= 0 and order.index(i) // 3 == fold: col = GRN
         rr = 46; al = ramp(t, st)
-        d.ellipse([x - rr, y - rr, x + rr, y + rr], fill=rgba(col, al * (0.35 if (is_test and t > 5.2) else 1)))
+        d.ellipse([x - rr, y - rr, x + rr, y + rr], fill=rgba(col, al * (0.35 if (is_test and t > 3.8) else 1)))
         d.ellipse([x - 14, y - 30, x + 14, y - 2], fill=rgba(BG0, al)); d.rounded_rectangle([x - 24, y + 4, x + 24, y + 30], 10, fill=rgba(BG0, al))
     ly = 800
-    for k, (c, s, st) in enumerate([(ACC, "21 people for training", 2.4), (ORG, "9 people kept for the final test", 2.8), (GRN, "3 at a time held out for validation", 5.2)]):
+    for k, (c, s, st) in enumerate([(ACC, "21 people for training", 2.4), (ORG, "9 people kept for the final test", 2.8), (GRN, "3 at a time held out for validation", 3.8)]):
         x = [240, 720, 1240][k]; al = ramp(t, st)
         d.ellipse([x, ly, x + 28, ly + 28], fill=rgba(c, al)); text(d, (x + 44, ly + 14), s, F(28, "Medium"), TXT, al, "lm")
 
@@ -136,7 +136,7 @@ def s_models(im, d, t, D):
             d.ellipse([x + 40, y + 12, x + 54, y + 26], fill=rgba(c, al)); text(d, (x + 72, y + 19), it, F(30), TXT, al, "lm")
 
 def s_tests(im, d, t, D):
-    header(d, t, "How we tested", "Every knob turned, every result repeated")
+    header(d, t, "How I tested", "Every knob turned, every result repeated")
     pts = [("3+", "parameters varied for every method"), ("5–35", "trials for each setting"), ("95%", "confidence intervals on every number"), ("1", "single final test on the 9 hidden people")]
     for i, (big, small) in enumerate(pts):
         st = 0.6 + 0.5 * i; y = 320 + i * 150 + rise(t, st)
@@ -172,7 +172,7 @@ def s_results(im, d, t, D):
         d.rounded_rectangle([x, 935, x + 26, 961], 6, fill=rgba(c, al)); text(d, (x + 40, 948), {"Feature-based": "engineered features", "Raw signal": "raw signals", "Baseline": "baseline"}[f], F(26), MUT, al, "lm")
 
 def s_insight(im, d, t, D):
-    header(d, t, "What else we learned", "Real phones are not held the same way")
+    header(d, t, "What else I learned", "Real phones are not held the same way")
     bars = [("Trained normally", A["none", "normal"], A["none", "rotated"]), ("Trained with random rotations", A["rotation", "normal"], A["rotation", "rotated"])]
     x0, base, hmax = 200, 800, 440
     for gi, (lab, nrm, rot) in enumerate(bars):
@@ -207,10 +207,10 @@ def s_app(im, d, t, D):
              ("Checked", f"test macro-F1 {APP.test_f1.mean():.2f}; matches Python to 0.000002"),
              ("No phone? No problem", "replay real recordings or upload a CSV file")]
     for i, (h, s) in enumerate(feats):
-        st = 1.2 + 1.6 * i; y = 280 + i * 120 + rise(t, st)
+        st = 1.0 + 1.0 * i; y = 280 + i * 120 + rise(t, st)
         d.rounded_rectangle([820, y + 6, 832, y + 70], 6, fill=rgba(GRN, ramp(t, st)))
         text(d, (860, y), h, F(38, "SemiBold"), TXT, ramp(t, st)); text(d, (860, y + 50), s, F(28), MUT, ramp(t, st))
-    text(d, (820, 905 - rise(t, 9)), "aiiitsh.github.io/syde522-har", F(34, "SemiBold"), ACC, ramp(t, 9))
+    text(d, (820, 905 - rise(t, 6.5)), "aiiitsh.github.io/syde522-har", F(34, "SemiBold"), ACC, ramp(t, 6.5))
 
 def s_take(im, d, t, D):
     header(d, t, "Takeaways", "What this project shows")
@@ -228,28 +228,16 @@ def s_end(im, d, t, D):
     text(d, (W / 2, 620 - rise(t, 1.0)), "SYDE 522 Final Project  ·  University of Waterloo  ·  Fall 2026", F(32), MUT, ramp(t, 1.0), "mm")
     text(d, (W / 2, 690 - rise(t, 1.3)), "github.com/aiiitsh/syde522-har", F(30), MUT, ramp(t, 1.3), "mm")
 
-SCENES = [(s_intro, 8), (s_problem, 11), (s_data, 12), (s_split, 11), (s_models, 11), (s_tests, 10),
-          (s_results, 14), (s_insight, 11), (s_app, 16), (s_take, 8), (s_end, 6)]
+SCENES = [(s_intro, 5), (s_problem, 7), (s_split, 7), (s_results, 11), (s_insight, 8), (s_app, 9), (s_end, 4)]
 SUBS = [  # (start, end, text) in global seconds
- (1.0, 7.5, "Can the phone in your pocket tell what you are doing?"),
- (8.5, 13.5, "Walking, climbing stairs, sitting, standing or lying down."),
- (13.5, 18.7, "The hard part: it has to work for people it has never seen before."),
- (19.5, 25, "We used the UCI HAR dataset: 30 people wearing a phone on the waist."),
- (25, 30.7, "Each 2.56-second window comes as raw motion signals and as 561 hand-made features."),
- (31.5, 36.5, "21 people are used for training. 9 people are locked away until the very end."),
- (36.5, 41.7, "Every setting is checked on 3 training people the model did not learn from."),
- (42.5, 47.5, "We compared 17 methods from the course and beyond."),
- (47.5, 52.7, "Some read the hand-made features; others learn straight from the raw signals."),
- (53.5, 58, "Each method had at least three parameters varied."),
- (58, 62.7, "Every result was repeated five or more times, with 95% error bars."),
- (63.5, 69.5, "On the 9 unseen people, MiniRocket scored best, with a macro-F1 of %.3f." % S.iloc[0].test_f1),
- (69.5, 76.7, "Simple linear models on good features came very close, and train in seconds."),
- (77.5, 83, "Turning the phone in the pocket confuses a normally trained network."),
- (83, 87.7, "Training it with random rotations brings most of the accuracy back."),
- (88.5, 95, "ActivityLens runs the model live in the phone's browser."),
- (95, 103.7, "Here it follows a real test person through all six activities, using data it never trained on."),
- (104.5, 111.7, "Test on new people, keep models simple, and train for the real world."),
- (112.5, 117.5, "Ahmed Hesham Desoky  ·  ahdesoky@uwaterloo.ca"),
+ (0.8, 4.6, "Can the phone in your pocket tell what you are doing?"),
+ (5.5, 11.6, "I trained models to name six activities for people they have never seen."),
+ (12.5, 18.6, "I kept 9 of the 30 people hidden until one final test."),
+ (19.5, 24.5, "I compared 17 methods, each with 3+ parameters and 5+ repeats."),
+ (24.5, 29.6, "MiniRocket scored best (%.3f); simple linear models came close." % S.iloc[0].test_f1),
+ (30.5, 37.6, "A rotated phone confuses a normal network; training on rotations fixes it."),
+ (38.5, 46.6, "My app, ActivityLens, runs the model live in the phone's browser."),
+ (47.3, 50.7, "Ahmed Hesham Desoky  ·  ahdesoky@uwaterloo.ca"),
 ]
 
 def subtitle(im, tg):

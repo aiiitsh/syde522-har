@@ -8,7 +8,7 @@ Title: *Hand-Engineered or Learned Features? Recognising the Activities of New P
 | `SYDE522_Final_Project_Paper_Ahmed_Hesham_Desoky.pdf` | The final paper, compiled on Overleaf from the IEEE conference template: 6-page body, then references and appendix |
 | `SYDE522_Final_Project_Notebooks_Ahmed_Hesham_Desoky.pdf` | All five notebooks with their outputs (the code behind every number in the paper) |
 | `SYDE522_Bonus_ActivityLens_App_Ahmed_Hesham_Desoky.pdf` | Bonus: screenshots of every feature of the ActivityLens web app and how each was built and checked |
-| `SYDE522_Final_Project_Video_Ahmed_Hesham_Desoky.mp4` | Bonus: 1 min 58 s video in 1080p with subtitles and an original piano track (problem, data, models, tests, results, the app) |
+| `SYDE522_Final_Project_Video_Ahmed_Hesham_Desoky.mp4` | Bonus: 51 s video in 1080p with first-person subtitles and an original piano track (problem, fair testing, results, phone rotation, the app) |
 | `SYDE522_Final_Project_Video_Ahmed_Hesham_Desoky.srt` | Subtitles for the video as a separate file |
 
 **Links**
