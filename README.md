@@ -73,9 +73,7 @@ D. Anguita, A. Ghio, L. Oneto, X. Parra and J. L. Reyes-Ortiz, "A Public Domain 
 Activity Recognition Using Smartphones," ESANN 2013. UCI Machine Learning Repository,
 doi:10.24432/C54S4K. Licensed CC BY 4.0. The dataset is not included in this repository.
 
-## Use of AI tools
 
-Claude (Anthropic) was used to help write code and text in this project.
 
 ## License
 
